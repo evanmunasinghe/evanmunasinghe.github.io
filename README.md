@@ -54,6 +54,13 @@ assets/
 cwebp -q 78 -resize 800 0 your-shot.png -o assets/thumbs/name.webp
 ```
 
+**Add a certificate:** scan or photo it, then make a full-size copy and a thumbnail, and copy the card in the Certificates section of `index.html`.
+
+```bash
+cwebp -q 80 -resize 1600 0 scan.jpg -o assets/certs/name.webp
+cwebp -q 70 -resize 96 0 scan.jpg -o assets/certs/name-thumb.webp
+```
+
 **Add a technology logo:** download it from Simple Icons and add a chip in the Tech expertise section.
 
 ```bash
