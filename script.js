@@ -98,3 +98,28 @@ musicBtn.addEventListener("click", () => {
   musicBtn.setAttribute("aria-pressed", on);
   musicBtn.textContent = on ? "❚❚ Pause music" : "♪ Play music";
 });
+
+// Scroll motion: headings and cards fade up as they come into view (once each).
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const reveal = new IntersectionObserver((entries) => {
+    // Stagger by order within the batch that entered together, so a lone card never waits.
+    entries.filter((e) => e.isIntersecting).forEach((e, n) => {
+      e.target.style.setProperty("--i", n);
+      e.target.classList.add("in");
+      reveal.unobserve(e.target);
+    });
+  }, { threshold: .15 });
+  document.querySelectorAll(".section h2, .section .sub, .section .card").forEach((el) => {
+    el.classList.add("reveal");
+    reveal.observe(el);
+  });
+}
+
+// Project cards: orange glow follows the pointer.
+document.querySelector(".projects").addEventListener("pointermove", (e) => {
+  const card = e.target.closest(".project");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--x", `${e.clientX - r.left}px`);
+  card.style.setProperty("--y", `${e.clientY - r.top}px`);
+});
