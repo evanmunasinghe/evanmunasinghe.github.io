@@ -5,161 +5,153 @@
   <meta name="robots" content="noindex">
   <title>Evan Munasinghe | CV</title>
   <style>
-    @font-face { font-family: "Plus Jakarta Sans"; font-weight: 400 800; src: url("assets/fonts/plus-jakarta-sans.woff2") format("woff2"); }
-    @page { size: A4; margin: 0; }
+    @page { size: A4; margin: 13mm 16mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { --ink: #1a1d21; --muted: #5f6670; --line: #e4e6ea; --accent: #c8650c; --side: #f5f6f8; }
-    html, body { width: 210mm; height: 297mm; overflow: hidden; }
-    body { font: 9.2pt/1.5 "Plus Jakarta Sans", Helvetica, Arial, sans-serif; color: var(--ink); display: flex; flex-direction: column;
+    :root { --ink: #1a1d21; --muted: #5f6670; --blue: #1f4e9c; }
+    body { font: 9.6pt/1.4 Calibri, Carlito, Arial, "Liberation Sans", Helvetica, sans-serif; color: var(--ink);
            -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @media screen { body { max-width: 178mm; margin: 13mm auto; } }
     a { color: inherit; text-decoration: none; }
-    ul { list-style: none; }
 
-    header { display: flex; justify-content: space-between; align-items: center; padding: 11mm 15mm 6mm; border-bottom: 3px solid var(--accent); }
-    .qr { text-align: center; font-size: 7pt; color: var(--muted); }
-    .qr img { display: block; width: 19mm; height: 19mm; margin-bottom: 1pt; }
-    h1 { font-size: 26pt; font-weight: 800; letter-spacing: -.025em; line-height: 1.1; }
-    .role { margin-top: 3pt; font-size: 11.5pt; font-weight: 500; color: var(--muted); }
+    header { text-align: center; padding-bottom: 8pt; border-bottom: 2px solid #a6a6a6; }
+    h1 { font-size: 22pt; font-weight: 700; color: var(--blue); line-height: 1.2; }
+    header p { font-size: 8.6pt; color: var(--muted); margin-top: 2pt; }
+    header p span { margin: 0 6pt; }
+    header a { color: var(--blue); text-decoration: underline; }
 
-    .page { display: grid; grid-template-columns: 66mm 1fr; flex: 1; }
-    aside { background: var(--side); padding: 8mm 7mm 10mm 13mm; }
-    main { padding: 8mm 14mm 10mm 8mm; }
+    h2 { font-size: 10.5pt; font-weight: 700; text-transform: uppercase; color: var(--blue);
+         border-bottom: 1.5px solid var(--blue); padding-bottom: 3pt; margin: 13pt 0 7pt; }
+    h2.plain { border-bottom: 0; }
 
-    h2 { font-size: 8.4pt; font-weight: 700; text-transform: uppercase; letter-spacing: .14em;
-         color: var(--accent); margin: 0 0 6pt; }
-    section + section { margin-top: 11pt; }
+    .skills { display: grid; grid-template-columns: 34mm 1fr; row-gap: 3pt; }
+    .skills dt { font-weight: 700; }
 
-    /* sidebar */
-    .contact li { margin-bottom: 3pt; font-size: 8.4pt; white-space: nowrap; line-height: 1.35; }
-    .contact small { display: block; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-    .skill { margin-bottom: 5pt; }
-    .skill h3 { font-size: 8.8pt; font-weight: 700; margin-bottom: 1pt; }
-    .skill p { color: var(--muted); font-size: 8.4pt; line-height: 1.4; }
-    .edu h3 { font-size: 9pt; font-weight: 700; line-height: 1.35; }
-    .edu p { color: var(--muted); font-size: 8.6pt; }
-    .edu .next { margin-top: 6pt; }
-
-    /* main */
-    .summary { color: #33383e; }
-    .job { position: relative; padding-left: 11pt; margin-bottom: 9pt; }
-    .job::before { content: ""; position: absolute; left: 0; top: 5pt; width: 5pt; height: 5pt; border-radius: 50%; background: var(--accent); }
-    .job::after { content: ""; position: absolute; left: 2pt; top: 13pt; bottom: -9pt; width: 1px; background: var(--line); }
-    .job:last-child::after { display: none; }
-    .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; }
-    .job h3, .proj h3 { font-size: 10pt; font-weight: 700; }
-    .org { font-weight: 500; color: var(--muted); }
-    .when { flex: none; font-size: 8.2pt; font-weight: 600; color: var(--accent); }
-    .job p, .proj p { color: #33383e; margin-top: 1pt; }
-    .proj { margin-bottom: 7pt; }
-    .proj .url { font-size: 8.2pt; font-weight: 500; color: var(--muted); }
-    .tags { margin-top: 2pt; font-size: 7.8pt; color: var(--muted); }
+    .entry { margin-bottom: 8pt; break-inside: avoid; }
+    .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10pt; }
+    .head h3 { font-size: 10pt; font-weight: 700; }
+    .when { flex: none; font-style: italic; font-size: 8.6pt; color: var(--muted); }
+    .org { font-style: italic; font-size: 8.8pt; color: var(--muted); }
+    .stack { font-size: 8.8pt; margin-top: 1pt; }
+    .stack b { font-weight: 700; }
+    ul { padding-left: 15pt; margin-top: 2pt; }
+    li { margin-bottom: 1.5pt; }
+    .edu p { font-size: 8.8pt; color: var(--muted); }
   </style>
 </head>
 <body>
   <header>
-    <div>
     <h1>Evan Munasinghe</h1>
-    <p class="role">Full-Stack Developer · Founder, Aureus Technologies</p>
-    </div>
-    <a class="qr" href="https://evanmunasinghe.dev"><img src="assets/qr.svg" alt="">Portfolio</a>
+    <p>Full-Stack Developer · Founder, Aureus Technologies · Sri Lanka</p>
+    <p>Phone: <a href="https://wa.me/94714682032">+94 71 468 2032</a><span>|</span>Email: <a href="mailto:esmunasinghe@gmail.com">esmunasinghe@gmail.com</a><span>|</span>Portfolio: <a href="https://evanmunasinghe.dev">evanmunasinghe.dev</a></p>
+    <p>LinkedIn: <a href="https://www.linkedin.com/in/evan-munasinghe-3a8b3a279/">linkedin.com/in/evan-munasinghe-3a8b3a279</a><span>|</span>GitHub: <a href="https://github.com/evanmunasinghe">github.com/evanmunasinghe</a></p>
   </header>
 
-  <div class="page">
-    <aside>
-      <section class="contact">
-        <h2>Contact</h2>
-        <ul>
-          <li><small>Email</small><a href="mailto:esmunasinghe@gmail.com">esmunasinghe@gmail.com</a></li>
-          <li><small>Phone</small><a href="https://wa.me/94714682032">+94 71 468 2032</a></li>
-          <li><small>Location</small>Sri Lanka</li>
-          <li><small>Portfolio</small><a href="https://evanmunasinghe.dev">evanmunasinghe.dev</a></li>
-          <li><small>GitHub</small><a href="https://github.com/evanmunasinghe">github.com/evanmunasinghe</a></li>
-          <li><small>LinkedIn</small><a href="https://www.linkedin.com/in/evan-munasinghe-3a8b3a279/">in/evan-munasinghe-3a8b3a279</a></li>
-        </ul>
-      </section>
+  <h2 class="plain">Summary</h2>
+  <p>Full-stack developer and founder of Aureus Technologies, building business software such as point of sale, accounting, garage management, ERP integrations, and e-commerce marketplaces with Laravel, Next.js/React, Node.js, and ASP.NET Core, from database design and REST APIs to the user interface. Currently a Full-Stack Developer Intern at Virtual System Solutions, a Software Engineering Apprentice at Eyeplex Solution, and a fourth-year BSc (Hons) Information Technology undergraduate at SLIIT.</p>
 
-      <section>
-        <h2>Skills</h2>
-        <div class="skill"><h3>Languages</h3><p>TypeScript, JavaScript, PHP, Java, C, C++, SQL</p></div>
-        <div class="skill"><h3>Frontend</h3><p>Next.js, React, Tailwind CSS, shadcn/ui, Motion, Recharts, Hotwire Turbo</p></div>
-        <div class="skill"><h3>Backend &amp; APIs</h3><p>Laravel, Spring Boot, Node.js, Express, NextAuth, REST APIs, OAuth 2.0, OpenAPI</p></div>
-        <div class="skill"><h3>Data &amp; ORM</h3><p>PostgreSQL, Supabase, TiDB, MySQL, MariaDB, MongoDB, Redis, Prisma</p></div>
-        <div class="skill"><h3>Cloud &amp; DevOps</h3><p>Vercel, Vercel Blob, Vite, Git, GitHub Actions</p></div>
-        <div class="skill"><h3>Quality &amp; Tooling</h3><p>Zod, React Hook Form, Playwright, Pest, Puppeteer, ESLint</p></div>
-      </section>
+  <h2>Skills</h2>
+  <dl class="skills">
+    <dt>Languages:</dt><dd>TypeScript, JavaScript, PHP, C#, Java, C, C++, SQL</dd>
+    <dt>Frontend:</dt><dd>Next.js, React, Tailwind CSS, shadcn/ui, Motion, Recharts, Hotwire Turbo</dd>
+    <dt>Backend &amp; APIs:</dt><dd>Laravel, ASP.NET Core (MVC), Spring Boot, Node.js, Express, NextAuth, REST APIs, OAuth 2.0, OpenAPI</dd>
+    <dt>Data &amp; ORM:</dt><dd>PostgreSQL, SQL Server, Supabase, TiDB, MySQL, MariaDB, MongoDB, Redis, Prisma</dd>
+    <dt>Cloud &amp; DevOps:</dt><dd>Vercel, Vercel Blob, Vite, Git, GitHub Actions</dd>
+    <dt>Quality &amp; Tooling:</dt><dd>Zod, React Hook Form, Playwright, Pest, Puppeteer, ESLint</dd>
+  </dl>
 
-      <section class="edu">
-        <h2>Education</h2>
-        <h3>BSc (Hons) Information Technology</h3>
-        <p>Sri Lanka Institute of Information Technology (SLIIT)</p>
-        <p>Fourth year</p>
-        <h3 class="next">Central College Anuradhapura</h3>
-        <p>G.C.E. O/L 2019: 7A, 2B</p>
-        <p>G.C.E. A/L 2022 (sat 2023): Maths stream, 1C, 2S</p>
-        <p>Senior Deputy Head Prefect</p>
-      </section>
-    </aside>
-
-    <main>
-      <section>
-        <h2>Profile</h2>
-        <p class="summary">Full-stack developer and founder of Aureus Technologies. I build business software such as point of sale, accounting, garage management, and marketplaces, mostly with Laravel and the MERN stack, from database design to the screens users click on. Currently a full-stack developer intern at Virtual System Solutions, a software engineering apprentice at Eyeplex Solution, and a fourth-year IT undergraduate at SLIIT.</p>
-      </section>
-
-      <section>
-        <h2>Experience</h2>
-        <div class="job">
-          <div class="head"><h3>Founder <span class="org">· Aureus Technologies</span></h3><span class="when">2026 – Present</span></div>
-          <p>Software studio building websites, business systems, and mobile apps for clients. Products include Invotron and Nimuzon.com.</p>
-        </div>
-        <div class="job">
-          <div class="head"><h3>Full-Stack Developer Intern <span class="org">· Virtual System Solutions</span></h3><span class="when">2026 – Present</span></div>
-          <p>Building and maintaining Laravel applications, API v1 for the Ant ERP system (including its OAuth setup and OpenAPI docs), and FleeV, a multi-tenant garage management add-on built on that API.</p>
-        </div>
-        <div class="job">
-          <div class="head"><h3>Software Engineering Apprentice <span class="org">· Eyeplex Solution</span></h3><span class="when">Present</span></div>
-          <p>ASP.NET Core web apps: REST APIs, MVC, authentication, and database work. Helped build the Sanasa Finance Suite (Nov 2025 – Jul 2026), mainly its front end and printable passbook layouts, and set it up on site at Sanasa.</p>
-        </div>
-        <div class="job">
-          <div class="head"><h3>Land Surveyor Assistant</h3><span class="when">Part-time</span></div>
-          <p>Field support for licensed surveyors: boundary marking, readings, and setting-out work.</p>
-        </div>
-      </section>
-
-      <section>
-        <h2>Selected Projects</h2>
-        <div class="proj">
-          <div class="head"><h3>Invotron</h3><a class="url" href="https://www.invotron.store">invotron.store</a></div>
-          <p>Point of sale, inventory, quotations, warranties and repairs, payroll, VAT, and double-entry accounting in one multi-tenant system.</p>
-          <p class="tags">Multi-tenant · POS · Accounting</p>
-        </div>
-        <div class="proj">
-          <div class="head"><h3>FleeV</h3><a class="url" href="https://fleev.net">fleev.net</a></div>
-          <p>Multi-tenant garage management add-on for the Ant ERP, built on my Ant ERP API: replaces paper work orders, missed bookings, and scattered records.</p>
-          <p class="tags">Laravel · MySQL</p>
-        </div>
-        <div class="proj">
-          <div class="head"><h3>Nimuzon.com</h3><a class="url" href="https://nimuzon.com">nimuzon.com</a></div>
-          <p>An online marketplace for natural Sri Lankan gemstones such as Ceylon sapphires and rubies.</p>
-          <p class="tags">Full-stack · E-commerce</p>
-        </div>
-        <div class="proj">
-          <div class="head"><h3>Ant ERP API v1</h3><a class="url" href="https://evanmunasinghe.dev/projects/ant-erp-api.html">Case study</a></div>
-          <p>Versioned REST API for an ERP: OAuth 2.0 client credentials with scoped read and write access, secret rotation, and full OpenAPI documentation.</p>
-          <p class="tags">REST API · OAuth 2.0 · OpenAPI</p>
-        </div>
-        <div class="proj">
-          <div class="head"><h3>Sanasa Finance Suite</h3><a class="url" href="https://evanmunasinghe.dev/projects/sanasa-finance.html">Case study</a></div>
-          <p>Replaced a Sanasa cooperative's outdated system with a new UI and features: members, loans, collections, AGO deductions, cheques and the general ledger. Built the front end and printable passbook layouts, and set it up on site.</p>
-          <p class="tags">.NET · SQL Server · Print layouts</p>
-        </div>
-        <div class="proj">
-          <div class="head"><h3>Aureus Technologies</h3><a class="url" href="https://www.aureustech.online">aureustech.online</a></div>
-          <p>My studio's website and project management suite: presents services and client work, and runs client projects.</p>
-          <p class="tags">Full-stack · Project management</p>
-        </div>
-      </section>
-    </main>
+  <h2>Work Experience</h2>
+  <div class="entry">
+    <div class="head"><h3>Full-Stack Developer Intern</h3><span class="when">2026 – Present | Internship</span></div>
+    <p class="org">Virtual System Solutions - Sri Lanka</p>
+    <p class="stack"><b>Tech stack:</b> Laravel, PHP, MySQL, REST APIs, OAuth 2.0, OpenAPI</p>
+    <ul>
+      <li>Designed and built Ant ERP API v1, a versioned REST API that lets external systems read from and write to the ERP without breaking existing integrations as the API evolves.</li>
+      <li>Implemented OAuth 2.0 client credentials authentication with per-client scopes, short-lived access tokens, secret expiry (180 days by default), rotation, and revocation.</li>
+      <li>Wrote the full OpenAPI specification so integrators can read the API and generate client code from it.</li>
+      <li>Built the admin integration page for creating, scoping, and managing API clients, plus a one-time-code "quick connect" flow that lets add-ons register themselves with no manual setup.</li>
+      <li>Created FleeV, a multi-tenant garage management SaaS add-on for the Ant ERP that integrates through this API.</li>
+      <li>Build and maintain other Laravel applications for the company.</li>
+    </ul>
   </div>
+  <div class="entry">
+    <div class="head"><h3>Software Engineering Apprentice</h3><span class="when">Present | Apprenticeship</span></div>
+    <p class="org">Eyeplex Solution - Sri Lanka</p>
+    <p class="stack"><b>Tech stack:</b> ASP.NET Core, C#, MVC, Microsoft SQL Server, REST APIs</p>
+    <ul>
+      <li>Develop ASP.NET Core web applications, working on REST APIs, MVC, authentication, and database work.</li>
+      <li>Helped replace a Sanasa cooperative's outdated financial system with the Sanasa Finance Suite (Nov 2025 – Jul 2026), adding a new interface and new features.</li>
+      <li>Built most of the front end: the dashboard and module screens for members, loans, collections, AGO deductions, transactions, and the general ledger.</li>
+      <li>Designed printable layouts for member passbooks and other financial documents.</li>
+      <li>Installed and set up the system on site at Sanasa, where it runs in daily use.</li>
+    </ul>
+  </div>
+  <div class="entry">
+    <div class="head"><h3>Founder</h3><span class="when">2026 – Present | Self-employed</span></div>
+    <p class="org">Aureus Technologies - Sri Lanka</p>
+    <ul>
+      <li>Founded and run a software studio delivering websites, business systems, and mobile apps for clients, from discovery and design through development, launch, and support.</li>
+      <li>Launched two products: Invotron (multi-tenant POS and accounting) and Nimuzon.com (gemstone marketplace).</li>
+      <li>Built the studio's website and the signed-in project management suite used to run client projects.</li>
+    </ul>
+  </div>
+  <div class="entry">
+    <div class="head"><h3>Land Surveyor Assistant</h3><span class="when">Part-time</span></div>
+    <ul>
+      <li>Field support for licensed surveyors: boundary marking, readings, and setting-out work.</li>
+    </ul>
+  </div>
+
+  <h2>Projects</h2>
+  <div class="entry">
+    <div class="head"><h3>Invotron - Multi-Tenant POS, Inventory &amp; Accounting</h3><span class="when">2026 | Aureus Technologies</span></div>
+    <p class="stack"><b>Link:</b> <a href="https://www.invotron.store">invotron.store</a></p>
+    <ul>
+      <li>Built a multi-tenant system combining point of sale, inventory, quotations, warranties and repairs, payroll, VAT, and full double-entry accounting, so every sale updates stock and the books automatically.</li>
+      <li>Configures itself for the business type chosen at sign-up (retail, electronics, salons, clinics, repair shops, restaurants) and runs in English, Sinhala, and Tamil.</li>
+      <li>Added a Windows till app that keeps selling offline, plus product variants, barcode labels and scanning, expiry dates, and serial-number tracking.</li>
+      <li>Built a spreadsheet import that validates every row before saving and never creates duplicates on re-upload.</li>
+    </ul>
+  </div>
+  <div class="entry">
+    <div class="head"><h3>FleeV - Cloud Garage Management SaaS</h3><span class="when">2026 | Virtual System Solutions</span></div>
+    <p class="stack"><b>Tech stack:</b> Laravel, MySQL, Ant ERP API v1 &nbsp;|&nbsp; <b>Link:</b> <a href="https://fleev.net">fleev.net</a></p>
+    <ul>
+      <li>Replaced paper job sheets with one browser-based dashboard covering bookings, work orders, and invoicing, from first booking to paid invoice.</li>
+      <li>Designed a multi-tenant architecture giving each garage its own isolated workspace and data on one shared platform.</li>
+      <li>Added customer and vehicle history, parts and stock tracking, team chat, and a customer app with a garage finder.</li>
+    </ul>
+  </div>
+  <div class="entry">
+    <div class="head"><h3>Nimuzon.com - Gemstone Marketplace &amp; Live Auctions</h3><span class="when">2026 | Aureus Technologies</span></div>
+    <p class="stack"><b>Link:</b> <a href="https://nimuzon.com">nimuzon.com</a></p>
+    <ul>
+      <li>Built a marketplace for certified Sri Lankan gemstones with search by gemstone, shape, and origin, plus photos, video, and full specifications.</li>
+      <li>Implemented live auctions with open bidding and instant outbid alerts, and verified seller shops with reviews.</li>
+      <li>Added lab certificate uploads with treatment disclosure, prices in ten currencies, and English/Sinhala gem names.</li>
+    </ul>
+  </div>
+  <div class="entry">
+    <div class="head"><h3>Pentakill - League of Legends Stats App</h3><span class="when">2026 | Personal Project</span></div>
+    <p class="stack"><b>Tech stack:</b> Riot Games API &nbsp;|&nbsp; <b>Link:</b> <a href="https://pentakill-blush.vercel.app">pentakill-blush.vercel.app</a></p>
+    <ul>
+      <li>Designed and built a web app that looks up any player by Riot ID, detects the region automatically, and counts every pentakill in their match history.</li>
+      <li>Added a compare mode that puts two players side by side, using champion art from Riot's image CDN.</li>
+    </ul>
+  </div>
+
+  <h2>Education</h2>
+  <div class="entry edu">
+    <div class="head"><h3>BSc (Hons) Information Technology - SLIIT</h3><span class="when">Fourth year</span></div>
+    <p>Sri Lanka Institute of Information Technology</p>
+  </div>
+  <div class="entry edu">
+    <div class="head"><h3>Central College Anuradhapura</h3><span class="when">2019 – 2023</span></div>
+    <p>G.C.E. A/L 2022 (sat 2023): Maths stream, 1C, 2S &nbsp;|&nbsp; G.C.E. O/L 2019: 7A, 2B</p>
+  </div>
+
+  <h2>Leadership</h2>
+  <ul>
+    <li><b>Senior Deputy Head Prefect</b> - Central College Anuradhapura.</li>
+  </ul>
 </body>
 </html>
