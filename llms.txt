@@ -1,6 +1,6 @@
 # Evan Munasinghe
 
-> Evan Munasinghe is a full-stack developer from Sri Lanka and the founder of Aureus Technologies, a software studio. He builds business software such as point of sale, accounting, garage management, and marketplaces, mostly with Laravel and the MERN stack.
+> Evan Munasinghe is a full-stack developer from Sri Lanka and the founder of Aureus Technologies, a software studio. He builds business software such as point of sale, accounting, garage management, ERP integrations, and e-commerce marketplaces with Laravel, Next.js/React, Node.js, and ASP.NET Core, from database design and REST APIs to the user interface.
 
 - Website: https://evanmunasinghe.dev
 - CV (PDF): https://evanmunasinghe.dev/assets/Evan-Munasinghe-CV.pdf
@@ -11,7 +11,7 @@
 ## Current roles
 
 - Founder, Aureus Technologies (2026 – present): websites, business systems, and mobile apps for clients. Products include Invotron and Nimuzon.com.
-- Full-Stack Developer Intern, Virtual System Solutions (2026 – present): Laravel applications, API v1 for the Ant ERP system (versioned REST API, OpenAPI documentation, OAuth 2.0 client credentials with scopes, which he set up, read and write endpoints).
+- Full-Stack Developer Intern, Virtual System Solutions (2026 – present): Laravel applications, API v1 for the Ant ERP system (versioned REST API, OpenAPI documentation, OAuth 2.0 client credentials with scopes, which he set up, read and write endpoints). Also built secret expiry, rotation and revocation, an admin page for managing API clients, and a one-time-code "quick connect" flow for add-ons.
 - Software Engineering Apprentice, Eyeplex Solution (present): ASP.NET Core web apps, REST APIs, MVC, authentication, and database work. Helped build the Sanasa Finance Suite (Nov 2025 – Jul 2026, .NET and SQL Server), mainly the front end and printable passbook layouts, and set it up on a local machine at Sanasa.
 - Land Surveyor Assistant (part-time).
 
@@ -22,11 +22,11 @@
 
 ## Skills
 
-- Languages: TypeScript, JavaScript, PHP, Java, C, C++, SQL
+- Languages: TypeScript, JavaScript, PHP, C#, Java, C, C++, SQL
 - Frontend: Next.js, React, Tailwind CSS, shadcn/ui, Motion, Recharts, Hotwire Turbo
-- Backend & APIs: Laravel, Spring Boot, Node.js, Express, NextAuth, REST APIs, OAuth 2.0, OpenAPI
-- Data: PostgreSQL, Supabase, TiDB, MySQL, MariaDB, MongoDB, Redis, Prisma
-- Cloud and DevOps: Vercel, Vite, Git, GitHub Actions
+- Backend & APIs: Laravel, ASP.NET Core (MVC), Spring Boot, Node.js, Express, NextAuth, REST APIs, OAuth 2.0, OpenAPI
+- Data: PostgreSQL, SQL Server, Supabase, TiDB, MySQL, MariaDB, MongoDB, Redis, Prisma
+- Cloud and DevOps: Vercel, Vercel Blob, Vite, Git, GitHub Actions
 - Quality: Zod, React Hook Form, Playwright, Pest, Puppeteer, ESLint
 
 ## Projects
@@ -45,3 +45,7 @@ Case studies: https://evanmunasinghe.dev/projects/invotron.html, https://evanmun
 ## Hiring and contact
 
 Evan is open to freelance projects, client work, and developer roles. The fastest way to reach him is WhatsApp (+94 71 468 2032) or the contact form on https://evanmunasinghe.dev.
+
+## Optional
+
+- [Sitemap](https://evanmunasinghe.dev/sitemap.xml): every page on the site.
