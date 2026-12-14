@@ -39,6 +39,7 @@ Case studies: https://evanmunasinghe.dev/projects/invotron.html, https://evanmun
 - [Sanasa Finance Suite](https://evanmunasinghe.dev/projects/sanasa-finance.html): modern replacement for a Sanasa cooperative's outdated financial system, with a new UI and features (members, loans, collections, AGO deductions, cheques, general ledger, printable passbooks), built at Eyeplex Solution with .NET and SQL Server.
 - [Nimuzon.com](https://nimuzon.com): online marketplace for natural Sri Lankan gemstones.
 - [Pentakill](https://pentakill-blush.vercel.app): League of Legends pentakill counter using the Riot Games API.
+- [Curse of the Hungry](https://lyoko-game.esmunasinghe.workers.dev): 3D browser game with solo and online play and four playable characters.
 - [Remind me](https://remindme-xi-nine.vercel.app): mobile app for tracking payments owed to suppliers.
 - [Aureus Technologies](https://www.aureustech.online): studio website and project management suite for running client projects.
 
