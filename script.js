@@ -65,7 +65,9 @@ document.querySelectorAll(".chips.tech li").forEach((li) => {
   b.onclick = () => {
     buttons.forEach((x) => x.classList.remove("active"));
     filter(match, name);
-    document.getElementById("projects").scrollIntoView({ behavior: "smooth" });
+    // A hash change flies the rocket in space mode and scrolls on the plain page.
+    if (location.hash !== "#projects") location.hash = "projects";
+    else document.getElementById("projects").scrollIntoView({ behavior: "smooth" });
   };
 });
 
