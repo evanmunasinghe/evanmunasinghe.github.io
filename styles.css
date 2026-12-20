@@ -464,15 +464,52 @@ html.space .hero-btns { justify-content: flex-start; gap: .75rem; }
 }
 .planet-labels a:hover { background: rgba(234, 122, 18, .35); }
 
-html.space .wa-float { bottom: 96px; width: 48px; height: 48px; font-size: 1.4rem; }
+/* WhatsApp button sits level with the dock, clear of the panel */
+html.space .wa-float { bottom: max(18px, env(safe-area-inset-bottom)); width: 48px; height: 48px; font-size: 1.4rem; }
 
-/* narrow screens: the panel becomes a bottom sheet under the planet */
-@media (max-width: 760px) {
-  html.space main { top: 44vh; left: 8px; right: 8px; bottom: 76px; width: auto; border-radius: 24px; }
+/* handle that expands the bottom sheet (only shown in the sheet layouts below) */
+.sheet-handle { display: none; }
+
+/* Phones and portrait tablets: the panel becomes a bottom sheet under the planet.
+   space.js works out which layout is active from where the panel ends up, so only this file sets it. */
+@media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
+  html.space main {
+    top: 44vh; top: 44dvh; left: 12px; right: 12px; bottom: 80px; width: auto; max-width: 720px; margin-inline: auto;
+    border-radius: 24px; transition: opacity .5s var(--ease), translate .6s var(--ease), top .45s var(--ease);
+  }
+  html.space main.expanded { top: 64px; }
   html.space .contact-form { grid-template-columns: 1fr; }
+  .sheet-handle {
+    display: flex; justify-content: center; align-items: center; position: sticky; top: 0; z-index: 2; width: 100%; min-height: 36px; padding: .4rem 0; /* finger-sized target */
+    border: 0; background: linear-gradient(var(--bg-2), transparent); border-radius: 24px 24px 0 0; cursor: pointer;
+  }
+  .sheet-handle::before { content: ""; width: 44px; height: 5px; border-radius: 5px; background: rgba(241, 230, 210, .35); }
+  html.space .wa-float { display: none; } /* the Contact planet has WhatsApp */
+  .dock { bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 760px) {
+  html.space main { left: 8px; right: 8px; bottom: 76px; }
   .dock { left: 8px; right: 8px; translate: none; max-width: none; bottom: max(10px, env(safe-area-inset-bottom)); }
-  .dock ol { flex: 1; }
+  .dock ol { flex: 1; scroll-behavior: smooth; }
   .dock ol a { padding: .5rem .7rem; }
   .dock-step { display: none; }
-  html.space .wa-float { display: none; } /* the Contact planet has WhatsApp */
+}
+/* Small phones: dots only, with the name of the current planet (the others stay readable to screen readers) */
+@media (max-width: 480px) {
+  .dock ol { justify-content: space-between; }
+  .dock ol a { min-width: 40px; min-height: 40px; justify-content: center; padding: .5rem; }
+  .dock ol a:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dock ol a[aria-current] { padding: .5rem .9rem; }
+  .dock ol a i { width: 11px; height: 11px; }
+}
+/* Short screens (phones in landscape): less chrome so the panel has room */
+@media (max-height: 500px) {
+  html.space .nav { padding-top: .6rem; padding-bottom: .6rem; }
+  html.space main { top: 58px; bottom: 66px; }
+  .dock { padding: .25rem; bottom: max(8px, env(safe-area-inset-bottom)); }
+  .dock ol a, .dock-step { padding: .4rem .7rem; font-size: .82rem; }
+  html.space .wa-float { bottom: max(10px, env(safe-area-inset-bottom)); width: 42px; height: 42px; }
+  html.space .hero-photo img { width: 80px; }
+  html.space .section, html.space .hero { padding-top: 1.5rem; }
+} /* the Contact planet has WhatsApp */
 }

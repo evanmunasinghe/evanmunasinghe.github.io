@@ -43,7 +43,8 @@ function init() {
 
   // ---------- renderer, camera, scene ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  const touch = matchMedia("(pointer: coarse)").matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 1.75)); // phones: fewer pixels, cooler battery
   renderer.domElement.id = "space";
   renderer.domElement.className = "space-only";
   renderer.domElement.setAttribute("aria-hidden", "true");
@@ -142,7 +143,25 @@ function init() {
   // ---------- navigation ----------
   let cur = Math.max(0, idOf(location.hash));
   let flight = null, pending = null, landedAt = -99;
-  const markDock = (i) => dockLinks.forEach((a, k) => (k === i ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  const markDock = (i) => {
+    dockLinks.forEach((a, k) => (k === i ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+    const ol = dockLinks[i].parentElement.parentElement, ar = dockLinks[i].getBoundingClientRect(), or = ol.getBoundingClientRect();
+    ol.scrollTo({ left: ol.scrollLeft + ar.left - or.left - (or.width - ar.width) / 2 }); // keep the current stop in view on narrow docks
+  };
+
+  // Bottom sheet (phones, portrait tablets): a handle pulls the panel up to read more.
+  const handle = document.createElement("button");
+  handle.type = "button";
+  handle.className = "sheet-handle space-only";
+  handle.setAttribute("aria-label", "Expand panel");
+  handle.setAttribute("aria-expanded", "false");
+  main.prepend(handle);
+  const expand = (on) => {
+    main.classList.toggle("expanded", on);
+    handle.setAttribute("aria-expanded", on);
+    handle.setAttribute("aria-label", on ? "Collapse panel" : "Expand panel");
+  };
+  handle.addEventListener("click", () => expand(!main.classList.contains("expanded")));
 
   function showSection(i) {
     planets.forEach((p) => p.el.classList.toggle("current", p.i === i));
@@ -162,6 +181,7 @@ function init() {
       curve: new THREE.CubicBezierCurve3(A, A.clone().add(V(0, lift, 0)), B.clone().add(V(0, lift, 0)), B),
     };
     main.classList.add("away");
+    expand(false);
     smoke.burst(A);
     markDock(i);
     status.textContent = `Flying to ${b.name}`;
@@ -198,7 +218,11 @@ function init() {
   let downAt = null;
   renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
   renderer.domElement.addEventListener("pointerup", (e) => {
-    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+    if (!downAt) return;
+    const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1];
+    downAt = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) return step(dx < 0 ? 1 : -1); // swipe left = next planet
+    if (Math.hypot(dx, dy) > 6) return;
     const i = pick(e);
     if (i !== undefined) location.hash = planets[i].id;
   });
@@ -213,23 +237,25 @@ function init() {
   });
 
   // ---------- layout: keep the planet in the space the panel leaves free ----------
-  let W = 0, H = 0, ox = 0, oy = 0, distK = 7;
+  let W = 0, H = 0, ox = 0, oy = 0, distK = 7, sheetTop = 0;
   function layout() {
     W = innerWidth; H = innerHeight;
     renderer.setSize(W, H);
     camera.aspect = W / H;
     const m = main.getBoundingClientRect();
     const top = 64, bottom = H - dock.getBoundingClientRect().top + 8;
-    const sheet = m.left < W * .2; // narrow screens: the panel is a bottom sheet
-    const free = sheet ? { x: 0, w: W, y: top, h: Math.max(120, m.top - top) } : { x: 0, w: m.left, y: top, h: H - top - bottom };
+    const sheet = m.left < W * .2; // phones and portrait tablets: the panel is a bottom sheet
+    if (!main.classList.contains("expanded")) sheetTop = m.top; // while expanded, frame as if it weren't
+    const free = sheet ? { x: 0, w: W, y: top, h: Math.max(120, sheetTop - top) } : { x: 0, w: m.left, y: top, h: H - top - bottom };
     ox = W / 2 - (free.x + free.w / 2);
     oy = H / 2 - (free.y + free.h / 2);
     const size = Math.min(.44 * H, .6 * free.w, .62 * free.h); // planet diameter in px
     distK = H / (size * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    // Phones show a narrow strip of sky above the planet: a smaller face, lower down, keeps both eyes on screen.
+    // Above a bottom sheet there's only a strip of sky: the face comes down, and shrinks on narrow
+    // (phone) screens so both eyes stay in view; portrait tablets have room for the full size.
     faceDx = sheet ? -62 : 3;
     face.group.position.y = mid.y + (sheet ? -150 : -95);
-    face.group.scale.setScalar(sheet ? .62 : 1);
+    face.group.scale.setScalar(sheet ? Math.min(1, Math.max(.62, (W / H) * 1.35)) : 1);
   }
   addEventListener("resize", layout);
 
@@ -259,8 +285,20 @@ function init() {
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const proj = V();
 
+  // If the device can't keep up (measured once, 2 s after start), drop to 1 pixel per CSS pixel.
+  const perf = { n: 0, t0: 0, done: false };
+  const checkPerf = (t) => {
+    if (perf.done || t < 1.5) return;
+    if (!perf.t0) perf.t0 = t;
+    perf.n++;
+    if (t - perf.t0 < 2) return;
+    perf.done = true;
+    if (perf.n / (t - perf.t0) < 40 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); layout(); }
+  };
+
   function frame() {
     const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
+    checkPerf(t);
     for (const p of planets) p.spin.rotation.y += dt * p.spinSpeed;
     for (const u of updaters) u(t, dt);
 
