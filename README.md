@@ -6,6 +6,10 @@ Live at **https://evanmunasinghe.dev**
 
 ## What's inside
 
+- **Space mode** (`space.js`): each section is a low-poly planet, and a rocket flies between them. The section opens on a glass panel beside the planet. Navigate with the dock, the arrow keys, by clicking a planet, or with links like `/#projects`. The planets have their own landmarks: a cabin on About, crystals on Skills (hover a skill card to light one), a moon per job on Experience, a satellite per project on Projects, and a radio dish on Contact.
+- **Phones and tablets**: on phones and portrait tablets the section opens in a bottom sheet under the planet. Tap its handle to pull it up and read more. Swipe left or right on the planet to fly to the next or previous one. On small phones the dock shows dots plus the name of the current planet. Rendering is lighter on touch devices, and drops to fewer pixels automatically if the first seconds run slowly.
+- **The face** (`buildFace` in `space.js`): a huge, faint face made of glow and star dust watches from deep space behind the planets. It's a generic mask drawn in code (`faceMask`), not an image file. Its eyes open and follow the rocket during flights, open every 32 seconds for a while on their own, and follow your cursor if you hover over the face.
+- **Plain page**: the same HTML as one scrolling page. Switch with the **Classic view / Space view** button in the top bar (the choice is remembered), or use `?text` in the URL. You also get it with *reduce motion* turned on, no WebGL, or if Three.js fails to load. Search engines and llms.txt read this version.
 - **Hero** with a typing role line, photo, and social links
 - **Why work with me**: three short value cards
 - **Tech expertise**: skills grouped by area, each with its logo
@@ -15,7 +19,7 @@ Live at **https://evanmunasinghe.dev**
 - **Skill chips** that filter the projects to the ones using that skill
 - **Case-study pages** with Share and previous/next links (`case.js`)
 
-It's a plain static site: HTML, CSS, and a small amount of vanilla JavaScript. No build step, no framework, no dependencies to install.
+It's a plain static site: HTML, CSS, and vanilla JavaScript. No build step and nothing to install. Three.js (pinned to 0.170.0) loads from jsDelivr through the import map in `index.html`.
 
 ## Run it locally
 
@@ -30,6 +34,7 @@ Then open http://localhost:8000.
 ```
 index.html          page content
 styles.css          all styling (colours are CSS variables at the top)
+space.js            3D planets + rocket (space mode); planet looks are in LOOKS at the top
 script.js           typing effect, mobile menu, active nav link, project + skill filter, contact form, copy email
 case.js             Share button on case studies
 cv.html             CV page (source for the PDF)
@@ -45,6 +50,8 @@ assets/
 ```
 
 ## Common edits
+
+**Add a planet:** add a `<section id="...">` inside `<main>` and give it an entry in `LOOKS` in `space.js` (colours, size, landmark). Sections with no entry only appear on the plain page. The Certificates section already has one, so it becomes a planet when you uncomment it.
 
 **Add a project:** copy one `<article class="card project">` block in `index.html`. Set `data-cat` to `business`, `web`, or `uni` so the filters pick it up.
 

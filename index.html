@@ -6,7 +6,7 @@
   <meta name="description" content="Evan Munasinghe is a Sri Lankan full-stack developer and founder of Aureus Technologies, building POS, accounting, ERP and e-commerce software with Laravel, Next.js, Node.js and ASP.NET Core.">
   <meta name="author" content="Evan Munasinghe">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="theme-color" content="#0D1117">
+  <meta name="theme-color" content="#0E0C1F">
   <title>Evan Munasinghe | Full-Stack Developer, Sri Lanka</title>
   <link rel="canonical" href="https://evanmunasinghe.dev/">
   <link rel="sitemap" type="application/xml" href="/sitemap.xml">
@@ -19,7 +19,7 @@
   <meta property="og:image" content="https://evanmunasinghe.dev/assets/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Evan Munasinghe, Full-Stack Developer">
+  <meta property="og:image:alt" content="Evan Munasinghe's photo and name on a glass panel beside a low-poly planet with a rocket on top">
   <meta property="profile:first_name" content="Evan">
   <meta property="profile:last_name" content="Munasinghe">
   <meta name="twitter:card" content="summary_large_image">
@@ -29,7 +29,30 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" as="image" href="assets/evan-munasinghe.webp" imagesrcset="assets/evan-munasinghe-480.webp 480w, assets/evan-munasinghe.webp 800w" imagesizes="(max-width: 457px) 70vw, 320px">
   <link rel="preload" href="assets/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+  <script>
+    // Space mode (3D planets) needs WebGL and no reduced-motion preference; ?text or #text forces the plain page.
+    (function () {
+      // The "Classic view" / "Space view" toggle in the top bar remembers the choice in localStorage.
+      var root = document.documentElement, saved = null;
+      try { saved = localStorage.getItem("view"); } catch (e) {}
+      var forced = /[?&]text\b/.test(location.search) || location.hash === "#text" || saved === "classic";
+      var gl = document.createElement("canvas").getContext("webgl2");
+      var ok = !!gl && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (gl) gl.getExtension("WEBGL_lose_context") && gl.getExtension("WEBGL_lose_context").loseContext();
+      if (!ok || forced) { if (ok) root.classList.add("can-space"); return; }
+      root.classList.add("space");
+      var pre = document.createElement("link");
+      pre.rel = "modulepreload"; pre.crossOrigin = ""; pre.href = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";
+      document.head.appendChild(pre);
+      setTimeout(function () { if (!root.classList.contains("ready")) root.classList.remove("space"); }, 12000); // slow network: show the plain page
+    })();
+  </script>
+  <script type="module">
+    if (document.documentElement.classList.contains("space")) import("./space.js").catch(() => document.documentElement.classList.remove("space"));
+  </script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -37,6 +60,7 @@
 
   <header class="nav">
     <a class="logo" href="#home"><span class="grad">Evan</span>&nbsp;Munasinghe<i></i></a>
+    <button class="view-toggle" type="button"><span class="to-classic">Classic view</span><span class="to-space">Space view</span></button>
     <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg class="fa" aria-hidden="true"><use href="assets/icons.svg#bars"/></svg></button>
     <nav id="nav-links" aria-label="Sections">
       <a href="#home">Home</a>

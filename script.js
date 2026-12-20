@@ -13,6 +13,15 @@ function tick() {
 }
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(tick, 1800);
 
+// Switch between space mode and the classic page. The choice is remembered (see the script in <head>).
+document.querySelector(".view-toggle").addEventListener("click", () => {
+  const toClassic = document.documentElement.classList.contains("space");
+  try { localStorage.setItem("view", toClassic ? "classic" : "space"); } catch {}
+  const search = toClassic ? "?text" : "";
+  if (location.search === search) location.reload();
+  else location.search = search; // keeps the #section
+});
+
 // Mobile menu.
 const menuBtn = document.querySelector(".menu-btn");
 const nav = document.getElementById("nav-links");
@@ -65,7 +74,9 @@ document.querySelectorAll(".chips.tech li").forEach((li) => {
   b.onclick = () => {
     buttons.forEach((x) => x.classList.remove("active"));
     filter(match, name);
-    document.getElementById("projects").scrollIntoView({ behavior: "smooth" });
+    // A hash change flies the rocket in space mode and scrolls on the plain page.
+    if (location.hash !== "#projects") location.hash = "projects";
+    else document.getElementById("projects").scrollIntoView({ behavior: "smooth" });
   };
 });
 

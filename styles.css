@@ -5,14 +5,23 @@
   font-display: swap;
   src: url("assets/fonts/plus-jakarta-sans.woff2") format("woff2");
 }
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("assets/fonts/sora.woff2") format("woff2");
+}
 
 :root {
-  --bg: #0D1117;
-  --bg-2: #12171E;
-  --card: rgba(22, 27, 34, .82);
-  --line: rgba(255, 255, 255, .09);
-  --text: #E8E6E3;
-  --soft: #9CA3AF;
+  --bg: #0E0C1F;
+  --bg-2: #15122B;
+  --card: rgba(25, 21, 48, .78);
+  --line: rgba(241, 230, 210, .1);
+  --text: #F1E6D2;
+  --soft: #B3AAB8;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --title: "Sora", "Plus Jakarta Sans", system-ui, sans-serif;
   --purple: #EA7A12;
   --cyan: #F5B638;
   --grad: linear-gradient(90deg, var(--purple), var(--cyan));
@@ -53,10 +62,11 @@ img { display: block; max-width: 100%; height: auto; }
   align-items: center;
   justify-content: space-between;
   padding: 1rem clamp(1.25rem, 4vw, 3rem);
-  background: rgba(13, 17, 23, .85);
+  background: rgba(14, 12, 31, .85);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
+.logo, h1, h2, h3 { font-family: var(--title); }
 .logo { font-size: 1.4rem; font-weight: 800; letter-spacing: .02em; display: flex; align-items: center; }
 .logo i { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); margin: .35rem 0 0 .3rem; }
 .nav nav { display: flex; gap: 2rem; }
@@ -294,12 +304,12 @@ body::before {
   inset: 0;
   z-index: -2;
   background:
-    linear-gradient(180deg, rgba(13, 17, 23, .55) 0%, rgba(13, 17, 23, .82) 45%, rgba(13, 17, 23, .9) 100%),
+    linear-gradient(180deg, rgba(14, 12, 31, .6) 0%, rgba(14, 12, 31, .84) 45%, rgba(14, 12, 31, .92) 100%),
     url("assets/bg.webp") center / cover no-repeat;
 }
 .card { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.contact-form input, .contact-form select, .contact-form textarea { background: rgba(13, 17, 23, .75); }
-.nav { background: rgba(13, 17, 23, .7); }
+.contact-form input, .contact-form select, .contact-form textarea { background: rgba(14, 12, 31, .75); }
+.nav { background: rgba(14, 12, 31, .7); }
 
 /* case study pages */
 .back { color: var(--soft); font-weight: 600; }
@@ -357,4 +367,149 @@ body::before {
     opacity: 0; transition: opacity .3s;
   }
   .project:hover::before { opacity: 1; }
+}
+
+/* ---------- space mode: 3D planets (space.js); html.space is set in <head> ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* "Classic view" / "Space view" toggle: only one label shows; hidden when space mode can't run */
+.view-toggle {
+  display: none; order: 2; margin-left: 1.5rem; padding: .45rem 1rem; border-radius: 999px; cursor: pointer;
+  border: 0; background: rgba(241, 230, 210, .06); box-shadow: inset 0 0 0 1.5px rgba(245, 182, 56, .55);
+  color: var(--cyan); font-size: .88rem; font-weight: 600; white-space: nowrap; transition: background .2s;
+}
+.view-toggle:hover { background: rgba(245, 182, 56, .14); }
+.view-toggle span { display: none; }
+html.space .view-toggle, html.can-space .view-toggle { display: inline-flex; }
+html.space .to-classic, html.can-space .to-space { display: inline; }
+@media (max-width: 480px) {
+  .logo { font-size: 1.15rem; }
+  .view-toggle { margin-left: .5rem; padding: .4rem .75rem; font-size: .8rem; }
+}
+
+html.space, html.space body { height: 100%; overflow: hidden; }
+html.space body::before, html.space footer { display: none; }
+#space { position: fixed; inset: 0; z-index: 0; display: block; touch-action: none; }
+
+/* loading screen until the first frame is drawn */
+html.space:not(.ready) body > :not(#space) { visibility: hidden; }
+html.space:not(.ready) body::after {
+  content: "Fueling the rocket…"; position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  background: var(--bg); color: var(--soft); font: 600 1rem var(--title); letter-spacing: .04em;
+}
+
+/* top bar: logo only, the dock is the navigation */
+html.space .nav { position: fixed; inset: 0 0 auto; background: none; border: 0; backdrop-filter: none; pointer-events: none; }
+html.space .nav .logo, html.space .view-toggle { pointer-events: auto; }
+html.space .view-toggle { background: color-mix(in srgb, var(--bg-2) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.space .nav nav, html.space .menu-btn { display: none; }
+
+/* the glass panel: <main>, showing only the section of the planet the rocket is on */
+html.space main {
+  position: fixed; z-index: 20; top: 72px; bottom: 96px; right: clamp(12px, 2vw, 28px);
+  width: min(600px, 46vw);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(241, 230, 210, .25) transparent;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--bg-2) 58%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .07), 0 24px 60px rgba(5, 4, 15, .5);
+  transition: opacity .5s var(--ease), translate .6s var(--ease);
+}
+html.space main.away { opacity: 0; translate: 0 28px; pointer-events: none; transition-duration: .3s; }
+html.space main > section:not(.current) { display: none; }
+html.space main > section.current { animation: rise .7s var(--ease); }
+@keyframes rise { from { opacity: 0; translate: 0 16px; } }
+
+html.space .section { padding: 2.25rem clamp(1.25rem, 3vw, 2rem) 2.5rem; }
+html.space h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); }
+html.space .cards { margin-top: 2rem; }
+html.space .three { grid-template-columns: 1fr; }
+html.space .card { background: rgba(241, 230, 210, .04); backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 20px; }
+html.space .thumb { border-radius: 20px 20px 0 0; }
+html.space .timeline { margin-top: 2rem; }
+
+html.space .hero { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; gap: 1.5rem; padding: 2.25rem clamp(1.25rem, 3vw, 2rem); text-align: left; }
+html.space .hero::before { display: none; }
+html.space .hero-photo { order: -1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+html.space .hero-photo img { width: 112px; border-width: 3px; box-shadow: 0 0 0 6px rgba(234, 122, 18, .15), 0 0 40px rgba(234, 122, 18, .4); }
+html.space .socials { flex-wrap: wrap; gap: .6rem; }
+html.space .socials a { width: 40px; height: 40px; }
+html.space .hero h1 { font-size: clamp(2.2rem, 4vw, 3rem); }
+html.space .hero .lead { margin-inline: 0; }
+html.space .hero-btns { justify-content: flex-start; gap: .75rem; }
+
+/* dock: one stop per planet */
+.dock {
+  position: fixed; z-index: 30; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0;
+  display: flex; align-items: center; gap: .25rem; max-width: calc(100vw - 24px); padding: .4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-2) 62%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .07), 0 16px 40px rgba(5, 4, 15, .45);
+}
+.dock ol { list-style: none; display: flex; gap: .15rem; overflow-x: auto; scrollbar-width: none; }
+.dock ol a, .dock-step {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .85rem; border-radius: 999px; border: 0; background: none;
+  color: var(--soft); font-size: .88rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s;
+}
+.dock ol a i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.dock ol a:hover, .dock-step:hover { color: var(--text); background: rgba(241, 230, 210, .08); }
+.dock ol a[aria-current] { color: var(--bg); background: var(--text); }
+.dock-step { font-size: 1.3rem; line-height: 1; padding: .35rem .7rem; }
+
+/* planet names floating under each planet */
+.planet-labels a {
+  position: fixed; z-index: 10; left: 0; top: 0; padding: .3rem .8rem; border-radius: 999px;
+  background: rgba(14, 12, 31, .55); color: var(--text); font: 600 .8rem var(--title); letter-spacing: .06em; text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgba(241, 230, 210, .15); transition: opacity .3s; white-space: nowrap;
+}
+.planet-labels a:hover { background: rgba(234, 122, 18, .35); }
+
+/* WhatsApp button sits level with the dock, clear of the panel */
+html.space .wa-float { bottom: max(18px, env(safe-area-inset-bottom)); width: 48px; height: 48px; font-size: 1.4rem; }
+
+/* handle that expands the bottom sheet (only shown in the sheet layouts below) */
+.sheet-handle { display: none; }
+
+/* Phones and portrait tablets: the panel becomes a bottom sheet under the planet.
+   space.js works out which layout is active from where the panel ends up, so only this file sets it. */
+@media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
+  html.space main {
+    top: 44vh; top: 44dvh; left: 12px; right: 12px; bottom: 80px; width: auto; max-width: 720px; margin-inline: auto;
+    border-radius: 24px; transition: opacity .5s var(--ease), translate .6s var(--ease), top .45s var(--ease);
+  }
+  html.space main.expanded { top: 64px; }
+  html.space .contact-form { grid-template-columns: 1fr; }
+  .sheet-handle {
+    display: flex; justify-content: center; align-items: center; position: sticky; top: 0; z-index: 2; width: 100%; min-height: 36px; padding: .4rem 0; /* finger-sized target */
+    border: 0; background: linear-gradient(var(--bg-2), transparent); border-radius: 24px 24px 0 0; cursor: pointer;
+  }
+  .sheet-handle::before { content: ""; width: 44px; height: 5px; border-radius: 5px; background: rgba(241, 230, 210, .35); }
+  html.space .wa-float { display: none; } /* the Contact planet has WhatsApp */
+  .dock { bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 760px) {
+  html.space main { left: 8px; right: 8px; bottom: 76px; }
+  .dock { left: 8px; right: 8px; translate: none; max-width: none; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .dock ol { flex: 1; scroll-behavior: smooth; }
+  .dock ol a { padding: .5rem .7rem; }
+  .dock-step { display: none; }
+}
+/* Small phones: dots only, with the name of the current planet (the others stay readable to screen readers) */
+@media (max-width: 480px) {
+  .dock ol { justify-content: space-between; }
+  .dock ol a { min-width: 40px; min-height: 40px; justify-content: center; padding: .5rem; }
+  .dock ol a:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dock ol a[aria-current] { padding: .5rem .9rem; }
+  .dock ol a i { width: 11px; height: 11px; }
+}
+/* Short screens (phones in landscape): less chrome so the panel has room */
+@media (max-height: 500px) {
+  html.space .nav { padding-top: .6rem; padding-bottom: .6rem; }
+  html.space main { top: 58px; bottom: 66px; }
+  .dock { padding: .25rem; bottom: max(8px, env(safe-area-inset-bottom)); }
+  .dock ol a, .dock-step { padding: .4rem .7rem; font-size: .82rem; }
+  html.space .wa-float { bottom: max(10px, env(safe-area-inset-bottom)); width: 42px; height: 42px; }
+  html.space .hero-photo img { width: 80px; }
+  html.space .section, html.space .hero { padding-top: 1.5rem; }
+} /* the Contact planet has WhatsApp */
 }
