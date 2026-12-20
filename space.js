@@ -10,16 +10,25 @@ function bail() {
   document.querySelectorAll(".space-only").forEach((el) => el.remove());
 }
 
-// Look of each planet, keyed by section id. cut = height thresholds for the three colours;
-// sea = height below which the surface is flattened into an ocean (-9: no ocean).
+// Look of each planet, keyed by section id. cols run from the lowest ground to the highest; cut = the
+// height where each colour ends (one fewer than cols). sea = height below which the surface is flattened
+// into an ocean (-9: no ocean). land = lowest height that trees and buildings stand on. clouds = how many.
 const LOOKS = {
-  home:         { name: "Home",         r: 3,   cols: ["#2F8F9D", "#7DB85A", "#EEF1F5"], cut: [0, .32],    sea: 0,   glow: "#7FD1C7", deco: "home" },
-  about:        { name: "About",        r: 2.4, cols: ["#B3643A", "#E0A96D", "#F4DDB0"], cut: [-.12, .22], sea: -9,  glow: "#F0B27A", deco: "about" },
-  skills:       { name: "Skills",       r: 2.8, cols: ["#40388A", "#7262C8", "#C9BBFF"], cut: [-.1, .25],  sea: -9,  glow: "#A893FF", deco: "skills" },
-  experience:   { name: "Experience",   r: 3.3, cols: ["#1F5C78", "#5FA8C8", "#EEF6FA"], cut: [.05, .3],   sea: .05, glow: "#8CCBEA", deco: "experience" },
-  certificates: { name: "Certificates", r: 2.3, cols: ["#8A6A2A", "#E3B04B", "#FFF1C9"], cut: [-.1, .25],  sea: -9,  glow: "#F4CF57", deco: "rocks" },
-  projects:     { name: "Projects",     r: 3,   cols: ["#6E3227", "#D2563E", "#F5B638"], cut: [-.12, .22], sea: -9,  glow: "#F08A5D", deco: "projects" },
-  contact:      { name: "Contact",      r: 2.6, cols: ["#245B57", "#4F8F3A", "#B9D97A"], cut: [-.02, .3],  sea: -.02, glow: "#9CD67A", deco: "contact" },
+  home:         { name: "Home",         r: 3,   cols: ["#1E5A6E", "#2F8F9D", "#EBCB8B", "#7DB85A", "#4F8F3A", "#EEF1F5"], cut: [-.3, 0, .07, .3, .52],  sea: 0,    land: .08, clouds: 7, glow: "#7FD1C7", deco: "home" },
+  about:        { name: "About",        r: 2.4, cols: ["#7A3E25", "#B3643A", "#D08A52", "#E0A96D", "#F4DDB0"],            cut: [-.35, -.12, .1, .32],  sea: -9,   land: -9,  clouds: 2, glow: "#F0B27A", deco: "about" },
+  skills:       { name: "Skills",       r: 2.8, cols: ["#2C2566", "#40388A", "#7262C8", "#9E8CF0", "#DCD2FF"],            cut: [-.35, -.1, .15, .38],  sea: -9,   land: -9,  clouds: 0, glow: "#A893FF", deco: "skills" },
+  experience:   { name: "Experience",   r: 3.3, cols: ["#143E5A", "#1F5C78", "#CFE3EC", "#8FB9CC", "#EEF6FA"],            cut: [-.25, .05, .12, .38],  sea: .05,  land: .13, clouds: 5, glow: "#8CCBEA", deco: "experience" },
+  certificates: { name: "Certificates", r: 2.3, cols: ["#5E4618", "#8A6A2A", "#E3B04B", "#F4CF57", "#FFF1C9"],            cut: [-.3, -.1, .15, .38],   sea: -9,   land: -9,  clouds: 0, glow: "#F4CF57", deco: "certificates" },
+  projects:     { name: "Projects",     r: 3,   cols: ["#4E2219", "#6E3227", "#B44A35", "#D2563E", "#F5B638"],            cut: [-.35, -.12, .1, .34],  sea: -9,   land: -9,  clouds: 0, glow: "#F08A5D", deco: "projects" },
+  contact:      { name: "Contact",      r: 2.6, cols: ["#1B4A47", "#2F7F7A", "#D9C38A", "#4F8F3A", "#2E6B50", "#8DB85A"], cut: [-.3, -.02, .04, .26, .5], sea: -.02, land: .05, clouds: 5, glow: "#9CD67A", deco: "contact" },
+};
+
+// Lights that blink (antenna tips, pad lights, beacons): animated together in frame().
+const BLINK = [];
+const blinkMat = (color, speed = 3, phase = 0) => {
+  const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1, flatShading: true });
+  BLINK.push({ m, speed, phase });
+  return m;
 };
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -91,7 +100,7 @@ function init() {
     clickTargets.push(mesh);
     p.spin.add(mesh);
     p.group.add(p.spin, glow(p.glow, p.r * 3.6, .55));
-    p.top = surface(Y);                       // the north pole stays still while the planet spins: the rocket lands there
+    p.top = surface(Y) + .12 * p.r / 3;      // the north pole stays still while the planet spins: the rocket lands on a pad there
     decorate(p, surface, height, rand, updaters);
     scene.add(p.group);
   }
@@ -99,8 +108,9 @@ function init() {
   // ---------- rocket + exhaust ----------
   const rocket = buildRocket();
   scene.add(rocket.group);
-  const exhaust = makeExhaust();
-  scene.add(exhaust.points);
+  const exhaust = makeParticles({ size: .32, decay: 1.6, color: (l) => [l, l * (.35 + .5 * l), .15 * l * l] }); // yellow → orange → gone
+  const smoke = makeParticles({ size: .9, decay: .7, color: (l) => [.42 * l, .4 * l, .5 * l] });
+  scene.add(exhaust.points, smoke.points);
 
   // ---------- DOM: dock, planet labels ----------
   const dock = document.createElement("nav");
@@ -155,6 +165,7 @@ function init() {
       curve: new THREE.CubicBezierCurve3(A, A.clone().add(V(0, lift, 0)), B.clone().add(V(0, lift, 0)), B),
     };
     main.classList.add("away");
+    smoke.burst(A);
     markDock(i);
     status.textContent = `Flying to ${b.name}`;
   }
@@ -166,6 +177,7 @@ function init() {
     main.classList.remove("away");
     status.textContent = `Arrived at ${planets[cur].name}`;
     exhaust.burst(rocket.group.position);
+    smoke.burst(rocket.group.position);
     if (pending !== null) { const n = pending; pending = null; go(n); }
   }
 
@@ -237,6 +249,7 @@ function init() {
     for (const u of updaters) u(t, dt);
 
     let center = 1; // 1 = planet framed beside the panel, 0 = centred (mid-flight)
+    let chase = 0;  // 1 = camera chasing the rocket
     if (flight) {
       flight.t = Math.min(1, flight.t + dt / flight.dur);
       const e = ease(flight.t);
@@ -246,26 +259,30 @@ function init() {
       rocket.group.quaternion.copy(q);
       const a = framing(planets[flight.from]), b = framing(planets[flight.to]);
       const arc = Math.sin(Math.PI * e);
-      goalPos.lerpVectors(a.pos, b.pos, e).add(V(0, arc * 6, arc * 10));
-      goalLook.lerpVectors(a.look, b.look, e).lerp(rocket.group.position, arc * .7);
+      chase = smooth(0, .18, e) * (1 - smooth(.78, 1, e)); // follow the rocket mid-flight, frame the planets at the ends
+      goalPos.lerpVectors(a.pos, b.pos, e).lerp(proj.copy(rocket.group.position).addScaledVector(VIEW, 12).add(V(0, 1.5, 0)), chase);
+      goalLook.lerpVectors(a.look, b.look, e).lerp(rocket.group.position, chase);
       center = 1 - arc;
-      rocket.flame.visible = true;
-      rocket.flame.scale.set(1, .8 + Math.random() * .5, 1);
+      rocket.legsOut = flight.t < .12 || e > .82;        // fold the legs once clear of the pad
       for (let k = 0; k < 3; k++) exhaust.emit(rocket.group.localToWorld(proj.set(0, -.2, 0)), tan);
+      if (e < .08 || e > .92) smoke.emit(rocket.group.localToWorld(proj.set(0, -.2, 0)), tan);
       if (flight.t >= 1) land();
     } else {
-      rocket.flame.visible = false;
+      rocket.legsOut = true;
       rocket.group.quaternion.identity();
       const f = framing(planets[cur]);
       goalPos.copy(f.pos).add(V(Math.sin(t * .21) * .5 + mouse.x * .8, Math.sin(t * .27) * .3 + mouse.y * .5, 0));
       goalLook.copy(f.look);
     }
-    const k = 1 - Math.exp(-dt * 4);
+    const k = 1 - Math.exp(-dt * (4 + 40 * chase)); // soft when framing a planet, tight when chasing
     camera.position.lerp(goalPos, k);
     look.lerp(goalLook, k);
     camera.lookAt(look);
     camera.setViewOffset(W, H, ox * center, oy * center, W, H);
+    rocket.update(t, dt, flight ? 1 : 0);
+    for (const b of BLINK) b.m.emissiveIntensity = Math.sin(t * b.speed + b.phase) > .55 ? 4 : .15;
     exhaust.update(dt);
+    smoke.update(dt);
 
     planets.forEach((p, i) => {
       proj.copy(p.center).y -= p.r * 1.3;
@@ -308,7 +325,7 @@ function makeNoise(rand) {
 function buildPlanet(p, rand) {
   const height = makeNoise(rand);
   const surface = (v) => p.r * (1 + .12 * Math.max(height(v), p.sea));
-  const geo = new THREE.IcosahedronGeometry(1, 5);
+  const geo = new THREE.IcosahedronGeometry(1, 6);
   const pos = geo.attributes.position, v = V();
   for (let k = 0; k < pos.count; k++) {
     v.fromBufferAttribute(pos, k).normalize();
@@ -321,7 +338,8 @@ function buildPlanet(p, rand) {
   for (let k = 0; k < pos.count; k += 3) {
     a.fromBufferAttribute(pos, k); b.fromBufferAttribute(pos, k + 1); c.fromBufferAttribute(pos, k + 2);
     const h = height(a.add(b).add(c).normalize());
-    col.copy(cols[h < p.cut[0] ? 0 : h < p.cut[1] ? 1 : 2]).offsetHSL(0, 0, (rand() - .5) * .05);
+    const band = p.cut.findIndex((cut) => h < cut);
+    col.copy(cols[band < 0 ? cols.length - 1 : band]).offsetHSL(0, 0, (rand() - .5) * .05);
     for (let j = 0; j < 3; j++) col.toArray(colors, (k + j) * 3);
   }
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
@@ -344,51 +362,116 @@ function decorate(p, surface, height, rand, updaters) {
     p.spin.add(obj);
     return obj;
   };
-  const randDir = (land = false) => {
-    for (;;) {
-      const d = V(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
-      if (d.lengthSq() > 1 || d.lengthSq() < .05) continue;
+  const randDir = (land = false, near = null, spread = .3) => {
+    // Near the given spot first; if that's all sea, anywhere with land; after that, anywhere at all.
+    for (let tries = 0; ; tries++) {
+      const around = near && tries < 200;
+      const d = around ? near.clone().normalize().add(V(rand() - .5, rand() - .5, rand() - .5).multiplyScalar(spread)) : V(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
+      if (!around && (d.lengthSq() > 1 || d.lengthSq() < .05)) continue;
       d.normalize();
       if (d.y > .72) continue; // keep the pole clear for the rocket
-      if (land && height(d) < p.sea + .03) continue;
+      if (land && height(d) < p.land && tries < 600) continue;
       return d;
     }
   };
+  const group = (...kids) => { const g = new THREE.Group(); g.add(...kids); return g; };
+  const flat = (m) => { m.rotation.x = Math.PI / 2; return m; };
   const tree = (color = "#2E6B50") => {
-    const g = new THREE.Group();
-    g.add(mesh(new THREE.CylinderGeometry(.04, .05, .18, 5), std("#8C5A3B"), 0, .09, 0));
-    g.add(mesh(new THREE.ConeGeometry(.17, .5, 6), std(color), 0, .4, 0));
+    const g = group(mesh(new THREE.CylinderGeometry(.04, .05, .18, 5), std("#8C5A3B"), 0, .09, 0));
+    if (rand() < .35) g.add(mesh(new THREE.IcosahedronGeometry(.17, 0), std(color), 0, .3, 0)); // round tree
+    else g.add(mesh(new THREE.ConeGeometry(.17, .42, 6), std(color), 0, .34, 0), mesh(new THREE.ConeGeometry(.12, .3, 6), std(color), 0, .52, 0));
     g.scale.setScalar(.8 + rand() * .5);
+    g.rotation.y = rand() * 6;
     return g;
   };
-  const rock = (color) => { const m = mesh(new THREE.DodecahedronGeometry(.16, 0), std(color)); m.scale.set(1 + rand(), .6 + rand() * .5, 1 + rand()); return m; };
-  const orbiter = (body, radius, speed, tilt) => {
+  const rock = (color) => { const m = mesh(new THREE.DodecahedronGeometry(.16, 0), std(color)); m.scale.set(1 + rand(), .6 + rand() * .5, 1 + rand()); m.rotation.y = rand() * 6; return m; };
+  const house = (wall, roofColor, w = .34) => {
+    const roof = mesh(new THREE.ConeGeometry(w * .82, w * .6, 4), std(roofColor), 0, w * .82 + w * .3, 0);
+    roof.rotation.y = Math.PI / 4;
+    const g = group(
+      mesh(new THREE.BoxGeometry(w, w * .82, w * .9), std(wall), 0, w * .41, 0), roof,
+      mesh(new THREE.BoxGeometry(w * .22, w * .4, .02), std("#6B4A35"), 0, w * .2, w * .46),
+      mesh(new THREE.BoxGeometry(w * .2, w * .2, .02), std("#FFD27A", { emissive: "#FFD27A", emissiveIntensity: .8 }), w * .28, w * .5, w * .46));
+    g.rotation.y = rand() * 6;
+    return g;
+  };
+  const orbiter = (body, radius, speed, tilt, selfSpin = .6) => {
     const tiltG = new THREE.Group(), spinG = new THREE.Group();
     tiltG.rotation.set(tilt, rand() * 6.28, (rand() - .5) * .3);
     spinG.rotation.y = rand() * 6.28;
     body.position.x = radius;
     spinG.add(body); tiltG.add(spinG); p.group.add(tiltG);
-    updaters.push((t, dt) => { spinG.rotation.y += dt * speed; body.rotation.y += dt * .6; });
+    updaters.push((t, dt) => { spinG.rotation.y += dt * speed; body.rotation.y += dt * selfSpin; });
+  };
+  const puffs = (parent, x, y, z, color = "#D8D2E0") => { // rising smoke
+    for (let k = 0; k < 3; k++) {
+      const puff = mesh(new THREE.IcosahedronGeometry(.06, 0), new THREE.MeshStandardMaterial({ color, flatShading: true, transparent: true, depthWrite: false }));
+      parent.add(puff);
+      updaters.push((t) => {
+        const ph = (t * .35 + k / 3) % 1;
+        puff.position.set(x + ph * .15, y + ph * .6, z);
+        puff.scale.setScalar(1 + ph * 2);
+        puff.material.opacity = .75 * (1 - ph);
+      });
+    }
   };
 
+  // Landing pad on the north pole, with chasing lights round the edge.
+  const pad = group(
+    mesh(new THREE.CylinderGeometry(.75, .85, .34, 16), std("#3F3D56"), 0, -.06, 0),
+    mesh(new THREE.CylinderGeometry(.56, .56, .02, 16), std("#A99D92"), 0, .12, 0),
+    flat(mesh(new THREE.TorusGeometry(.42, .02, 4, 32), std("#F5B638", { emissive: "#F5B638", emissiveIntensity: .4 }), 0, .132, 0)));
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    pad.add(mesh(new THREE.BoxGeometry(.06, .04, .06), blinkMat("#FFD27A", 4, -k * .8), Math.cos(a) * .67, .12, Math.sin(a) * .67));
+  }
+  place(pad, Y.clone(), 0);
+
+  // Clouds: clumps of puffs drifting round the equator.
+  for (let k = 0; k < p.clouds; k++) {
+    const cloud = new THREE.Group(), n = 3 + Math.floor(rand() * 3);
+    // laid out along the orbit (z), flattened against the planet (x points away from it)
+    for (let j = 0; j < n; j++) cloud.add(mesh(new THREE.IcosahedronGeometry(.16 + rand() * .14, 0), std("#FFFFFF", { roughness: 1 }), rand() * .08, (rand() - .5) * .18, (j - n / 2) * .2));
+    cloud.scale.setScalar(s * (.8 + rand() * .5));
+    orbiter(cloud, p.r * 1.22 + rand() * .2, .04 + rand() * .05, (rand() - .5) * 1.1, 0);
+  }
+
   if (p.deco === "home") {
-    for (let k = 0; k < 22; k++) place(tree(rand() < .5 ? "#2E6B50" : "#4F8F3A"), randDir(true));
-    const base = new THREE.Group();
-    base.add(mesh(new THREE.SphereGeometry(.42, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), std("#EEF1F5")));
-    base.add(mesh(new THREE.CylinderGeometry(.03, .03, .5, 4), std("#A99D92"), .3, .25, 0));
-    base.add(mesh(new THREE.BoxGeometry(.25, .14, .02), std("#EA7A12"), .42, .44, 0));
-    place(base, V(.5, .45, .74));
+    for (let k = 0; k < 26; k++) place(tree(["#2E6B50", "#4F8F3A", "#3F7D3A"][k % 3]), randDir(true));
+    const village = V(.55, .4, .73);
+    const walls = ["#F1DDB5", "#EEF1F5", "#EBCB8B"], roofs = ["#D2563E", "#3B6FD8", "#C47B45"];
+    for (let k = 0; k < 6; k++) place(house(walls[k % 3], roofs[k % 3]), randDir(true, village, .32));
+    const blades = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const arm = group(mesh(new THREE.BoxGeometry(.07, .4, .015), std("#F1DDB5"), 0, .22, 0));
+      arm.rotation.z = (k * Math.PI) / 2;
+      blades.add(arm);
+    }
+    blades.position.set(0, .78, .09);
+    updaters.push((t, dt) => { blades.rotation.z += dt * 1.6; });
+    place(group(mesh(new THREE.CylinderGeometry(.07, .13, .8, 6), std("#EEF1F5"), 0, .4, 0), mesh(new THREE.ConeGeometry(.11, .14, 6), std("#D2563E"), 0, .87, 0), blades), randDir(true, V(-.3, .5, .8), .2));
+    const base = group(
+      mesh(new THREE.SphereGeometry(.42, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), std("#EEF1F5")),
+      mesh(new THREE.CylinderGeometry(.03, .03, .5, 4), std("#A99D92"), .3, .25, 0),
+      mesh(new THREE.BoxGeometry(.25, .14, .02), std("#EA7A12"), .42, .44, 0));
+    place(base, randDir(true, V(.75, .2, .5), .15));
   }
   if (p.deco === "about") {
-    const cabin = new THREE.Group();
-    cabin.add(mesh(new THREE.BoxGeometry(.6, .4, .5), std("#F1DDB5"), 0, .2, 0));
-    const roof = mesh(new THREE.ConeGeometry(.52, .35, 4), std("#D2563E"), 0, .57, 0);
-    roof.rotation.y = Math.PI / 4;
-    cabin.add(roof, mesh(new THREE.BoxGeometry(.09, .25, .09), std("#8C5A3B"), .16, .6, .05));
-    cabin.add(mesh(new THREE.BoxGeometry(.14, .14, .02), std("#FFB347", { emissive: "#FFB347", emissiveIntensity: .9 }), -.12, .22, .26));
+    const cabin = house("#F1DDB5", "#D2563E", .6);
+    cabin.rotation.y = .4;
+    cabin.add(mesh(new THREE.BoxGeometry(.09, .25, .09), std("#8C5A3B"), .16, .62, .05));
+    puffs(cabin, .16, .78, .05);
+    // campfire: two logs and a flickering flame
+    const fire = mesh(new THREE.ConeGeometry(.07, .2, 5), new THREE.MeshBasicMaterial({ color: "#FFB347", toneMapped: false }), 0, .12, 0);
+    const logs = group(mesh(new THREE.BoxGeometry(.24, .04, .05), std("#6B4A35"), 0, .03, 0), mesh(new THREE.BoxGeometry(.05, .04, .24), std("#6B4A35"), 0, .05, 0), fire);
+    logs.position.set(.55, 0, .45);
+    cabin.add(logs);
+    updaters.push((t) => fire.scale.set(1, .8 + Math.sin(t * 17) * .15 + Math.sin(t * 29) * .1, 1));
+    for (let k = 0; k < 5; k++) cabin.add(mesh(new THREE.BoxGeometry(.04, .16, .04), std("#8C5A3B"), -.55 + k * .13, .08, -.5)); // fence
+    cabin.add(mesh(new THREE.BoxGeometry(.56, .03, .03), std("#8C5A3B"), -.29, .13, -.5));
     place(cabin, V(.25, .55, .8));
-    for (let k = 0; k < 10; k++) place(rock("#9C6A45"), randDir());
-    for (let k = 0; k < 7; k++) place(tree("#C47B45"), randDir());
+    for (let k = 0; k < 12; k++) place(rock("#9C6A45"), randDir());
+    for (let k = 0; k < 9; k++) place(tree(k % 2 ? "#C47B45" : "#E3B04B"), randDir());
   }
   if (p.deco === "skills") {
     const n = document.querySelectorAll("#skills .card").length || 6;
@@ -398,58 +481,109 @@ function decorate(p, surface, height, rand, updaters) {
       const m = mesh(new THREE.OctahedronGeometry(.26, 0), new THREE.MeshStandardMaterial({ color: p.glow, emissive: p.glow, emissiveIntensity: .5, flatShading: true }));
       m.scale.set(1, 2.3, 1);
       m.position.y = .4;
-      const g = new THREE.Group();
-      g.add(m);
+      const g = group(m);
+      for (let j = 0; j < 3; j++) { // smaller crystals round each big one
+        const c = mesh(new THREE.OctahedronGeometry(.09, 0), m.material, Math.cos(j * 2.1) * .22, .12, Math.sin(j * 2.1) * .22);
+        c.scale.y = 2; c.rotation.z = Math.cos(j * 2.1) * -.5; c.rotation.x = Math.sin(j * 2.1) * .5;
+        g.add(c);
+      }
       place(g, V(Math.cos(a), .3, Math.sin(a)));
       p.crystals.push(m);
       m.userData.hot = 0;
       updaters.push((t, dt) => {
         const target = m.userData.hot ? 3.2 : .5 + Math.sin(t * 1.5 + k) * .2;
         m.material.emissiveIntensity += (target - m.material.emissiveIntensity) * Math.min(1, dt * 8);
+        m.rotation.y += dt * (m.userData.hot ? 2 : .2);
       });
     }
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < 16; k++) {
       const m = mesh(new THREE.OctahedronGeometry(.1, 0), std("#8E7BE0", { emissive: "#6C5BB0", emissiveIntensity: .4 }));
       m.scale.y = 2;
       m.position.y = .1;
-      const g = new THREE.Group(); g.add(m);
-      place(g, randDir());
+      place(group(m), randDir());
     }
+    // observatory: dome with a telescope poking out
+    const scope = mesh(new THREE.CylinderGeometry(.05, .07, .5, 8), std("#3F3D56"), .12, .5, 0);
+    scope.rotation.z = -.7;
+    place(group(mesh(new THREE.CylinderGeometry(.3, .32, .22, 12), std("#DCD2FF"), 0, .11, 0), mesh(new THREE.SphereGeometry(.29, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), std("#EEF1F5"), 0, .22, 0), scope), V(-.45, .45, .75));
+    // a ring of shards orbiting the planet
+    const shards = new THREE.Group();
+    for (let k = 0; k < 22; k++) {
+      const a = (k / 22) * Math.PI * 2, rr = p.r * (1.45 + rand() * .2);
+      const m = mesh(new THREE.OctahedronGeometry(.06 + rand() * .05, 0), std("#B6A4FF", { emissive: "#7262C8", emissiveIntensity: .8 }), Math.cos(a) * rr, (rand() - .5) * .3, Math.sin(a) * rr);
+      m.rotation.set(rand() * 3, rand() * 3, 0);
+      shards.add(m);
+    }
+    const tilt = group(shards);
+    tilt.rotation.set(.25, 0, -.2);
+    p.group.add(tilt);
+    updaters.push((t, dt) => { shards.rotation.y += dt * .12; });
   }
   if (p.deco === "experience") {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(p.r * 1.35, p.r * 1.8, 64),
-      new THREE.MeshBasicMaterial({ color: p.glow, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false }));
-    ring.rotation.set(-Math.PI / 2 + .35, 0, .15);
-    p.group.add(ring);
+    // a faint ring with an asteroid belt in it
+    const tilt = new THREE.Group();
+    tilt.rotation.set(.35, 0, .15);
+    tilt.add(flat(new THREE.Mesh(new THREE.RingGeometry(p.r * 1.35, p.r * 1.8, 64), new THREE.MeshBasicMaterial({ color: p.glow, transparent: true, opacity: .12, side: THREE.DoubleSide, depthWrite: false }))));
+    const N = 170, belt = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.07, 0), std("#B9C7D6"), N);
+    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let k = 0; k < N; k++) {
+      const a = rand() * Math.PI * 2, rr = p.r * (1.38 + rand() * .4);
+      m4.compose(V(Math.cos(a) * rr, (rand() - .5) * .14, Math.sin(a) * rr), qq.setFromEuler(e.set(rand() * 3, rand() * 3, rand() * 3)), V(1, 1, 1).multiplyScalar(.5 + rand() * 1.3));
+      belt.setMatrixAt(k, m4);
+    }
+    tilt.add(belt);
+    p.group.add(tilt);
+    updaters.push((t, dt) => { belt.rotation.y += dt * .06; });
     const n = document.querySelectorAll("#experience .timeline > li").length || 5;
     const moonCols = ["#EEF1F5", "#A99D92", "#8CCBEA", "#F1DDB5", "#C3B2FF", "#EBCB8B"];
     for (let k = 0; k < n; k++) {
-      const moon = mesh(new THREE.IcosahedronGeometry(.28 + rand() * .2, 0), std(moonCols[k % moonCols.length]));
+      const moon = mesh(new THREE.IcosahedronGeometry(.28 + rand() * .2, 1), std(moonCols[k % moonCols.length]));
       orbiter(moon, p.r * 2 + k * .4, .25 + rand() * .35, (rand() - .5) * .9);
     }
+    // a small city of glass towers, the tallest with a beacon
+    const city = new THREE.Group();
+    for (let k = 0; k < 9; k++) {
+      const h = .2 + rand() * .55, x = (k % 3 - 1) * .22 + (rand() - .5) * .05, z = (Math.floor(k / 3) - 1) * .22;
+      city.add(mesh(new THREE.BoxGeometry(.15, h, .15), std(k % 2 ? "#CFE3EC" : "#8FB9CC", { emissive: "#5FA8C8", emissiveIntensity: .25, roughness: .3, metalness: .3 }), x, h / 2, z));
+      if (k === 4) city.add(mesh(new THREE.SphereGeometry(.035, 6, 4), blinkMat("#FF5A4A", 2.5), x, h + .04, z));
+    }
+    place(city, randDir(true, V(.45, .45, .77), .12));
+    for (let k = 0; k < 8; k++) place(rock("#8FB9CC"), randDir(true));
   }
   if (p.deco === "projects") {
-    for (let k = 0; k < 12; k++) place(rock("#8A3E2E"), randDir());
+    for (let k = 0; k < 14; k++) place(rock("#8A3E2E"), randDir());
+    for (let k = 0; k < 4; k++) { // craters
+      const c = group(mesh(new THREE.CylinderGeometry(.3, .3, .02, 10), std("#4E2219"), 0, .02, 0), flat(mesh(new THREE.TorusGeometry(.33, .08, 4, 10), std("#B44A35"), 0, .03, 0)));
+      c.scale.setScalar(.7 + rand() * .8);
+      place(c, randDir(), .04);
+    }
+    // rover with a mast and a little dish
+    const rover = group(
+      mesh(new THREE.BoxGeometry(.32, .1, .2), std("#EEF1F5"), 0, .12, 0),
+      mesh(new THREE.BoxGeometry(.18, .02, .16), std("#3B6FD8", { metalness: .4, roughness: .4 }), -.04, .18, 0),
+      mesh(new THREE.CylinderGeometry(.012, .012, .2, 4), std("#3F3D56"), .1, .27, 0),
+      mesh(new THREE.SphereGeometry(.03, 6, 4), blinkMat("#7FE07F", 2), .1, .38, 0));
+    for (const [x, z] of [[-.11, -.12], [.11, -.12], [-.11, .12], [.11, .12]]) rover.add(flat(mesh(new THREE.CylinderGeometry(.06, .06, .04, 8), std("#3F3D56"), x, .06, z)));
+    place(rover, V(.4, .5, .77));
     const n = document.querySelectorAll("#projects .project").length || 8;
     for (let k = 0; k < n; k++) {
       const sat = new THREE.Group();
-      sat.add(mesh(new THREE.BoxGeometry(.16, .16, .22), std("#EEF1F5")));
+      sat.add(mesh(new THREE.BoxGeometry(.16, .16, .22), std(k % 3 ? "#EEF1F5" : "#F5B638", { metalness: .3, roughness: .5 })));
       const panel = new THREE.BoxGeometry(.42, .02, .16), panelMat = std("#3B6FD8", { metalness: .4, roughness: .4 });
       sat.add(mesh(panel, panelMat, .3, 0, 0), mesh(panel, panelMat, -.3, 0, 0));
+      sat.add(mesh(new THREE.CylinderGeometry(.008, .008, .16, 4), std("#3F3D56"), 0, .15, 0), mesh(new THREE.SphereGeometry(.025, 6, 4), blinkMat("#FF5A4A", 2 + k * .3, k), 0, .24, 0));
       sat.rotation.z = rand();
       orbiter(sat, p.r * 1.55 + (k % 4) * .35, .3 + rand() * .4, (rand() - .5) * 1.4);
     }
   }
   if (p.deco === "contact") {
-    for (let k = 0; k < 14; k++) place(tree(), randDir(true));
-    const dish = new THREE.Group();
-    dish.add(mesh(new THREE.CylinderGeometry(.05, .08, .4, 6), std("#A99D92"), 0, .2, 0));
+    for (let k = 0; k < 16; k++) place(tree(k % 2 ? "#2E6B50" : "#4F8F3A"), randDir(true));
+    const dish = group(mesh(new THREE.CylinderGeometry(.05, .08, .4, 6), std("#A99D92"), 0, .2, 0));
     const bowl = mesh(new THREE.SphereGeometry(.45, 14, 6, 0, Math.PI * 2, 0, Math.PI / 3.2), std("#EEF1F5", { side: THREE.DoubleSide }), 0, .85, 0);
     bowl.rotation.x = Math.PI; // open side up
-    dish.add(bowl, mesh(new THREE.CylinderGeometry(.015, .015, .4, 4), std("#3F3D56"), 0, .62, 0));
+    dish.add(bowl, mesh(new THREE.CylinderGeometry(.015, .015, .4, 4), std("#3F3D56"), 0, .62, 0), mesh(new THREE.SphereGeometry(.04, 6, 4), blinkMat("#FF5A4A", 3), 0, .84, 0));
     for (let k = 0; k < 3; k++) {
-      const wave = mesh(new THREE.TorusGeometry(.3, .02, 4, 32), new THREE.MeshBasicMaterial({ color: p.glow, transparent: true, depthWrite: false, toneMapped: false }), 0, .9, 0);
-      wave.rotation.x = Math.PI / 2;
+      const wave = flat(mesh(new THREE.TorusGeometry(.3, .02, 4, 32), new THREE.MeshBasicMaterial({ color: p.glow, transparent: true, depthWrite: false, toneMapped: false }), 0, .9, 0));
       dish.add(wave);
       updaters.push((t) => {
         const ph = (t * .45 + k / 3) % 1;
@@ -458,43 +592,103 @@ function decorate(p, surface, height, rand, updaters) {
         wave.material.opacity = 1 - ph;
       });
     }
-    dish.rotation.x = 0;
-    place(dish, V(.3, .55, .78));
+    place(dish, randDir(true, V(.3, .55, .78), .1));
+    // lighthouse with a sweeping beam
+    const tower = new THREE.Group();
+    for (let k = 0; k < 4; k++) tower.add(mesh(new THREE.CylinderGeometry(.13 - k * .02 - .02, .13 - k * .02, .2, 8), std(k % 2 ? "#D2563E" : "#EEF1F5"), 0, .1 + k * .2, 0));
+    tower.add(mesh(new THREE.CylinderGeometry(.07, .07, .1, 8), std("#FFE08A", { emissive: "#FFE08A", emissiveIntensity: 2 }), 0, .86, 0), mesh(new THREE.ConeGeometry(.1, .12, 8), std("#3F3D56"), 0, .97, 0));
+    const beamGeo = new THREE.ConeGeometry(.22, 1.6, 12, 1, true);
+    beamGeo.translate(0, -.8, 0); // apex at the lamp
+    const beam = mesh(beamGeo, new THREE.MeshBasicMaterial({ color: "#FFE08A", transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    beam.rotation.z = Math.PI / 2;
+    const sweep = group(beam);
+    sweep.position.y = .86;
+    tower.add(sweep);
+    updaters.push((t, dt) => { sweep.rotation.y += dt * 1.2; });
+    place(tower, randDir(true, V(-.55, .45, .7), .15));
+    // post office: a house with an envelope sign
+    const post = house("#EEF1F5", "#3B6FD8", .42);
+    post.add(mesh(new THREE.BoxGeometry(.16, .11, .02), std("#F5B638"), 0, .6, .2));
+    place(post, randDir(true, V(.75, .3, .58), .15));
   }
-  if (p.deco === "rocks") for (let k = 0; k < 14; k++) place(rock(p.cols[0]), randDir());
+  if (p.deco === "certificates") {
+    for (let k = 0; k < 12; k++) place(rock(p.cols[1]), randDir());
+    const cup = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.18, 0], [.18, .05], [.05, .1], [.04, .3], [.2, .38], [.24, .62], [.2, .64], [.15, .42], [0, .36]].map(([x, y]) => new THREE.Vector2(x, y)), 14), std("#F4CF57", { metalness: .6, roughness: .3, side: THREE.DoubleSide }));
+    place(group(cup), V(.3, .5, .8));
+  }
 }
 
 function buildRocket() {
   const group = new THREE.Group();
-  const white = std("#EEF1F5"), orange = std("#EA7A12"), dark = std("#3F3D56");
-  group.add(mesh(new THREE.CylinderGeometry(.24, .29, 1.05, 14), white, 0, .72, 0));
-  group.add(mesh(new THREE.ConeGeometry(.24, .55, 14), orange, 0, 1.52, 0));
-  group.add(mesh(new THREE.TorusGeometry(.1, .03, 6, 16), dark, 0, .98, .25));
-  group.add(mesh(new THREE.CircleGeometry(.1, 16), std("#8CCBEA", { emissive: "#8CCBEA", emissiveIntensity: .6 }), 0, .98, .262));
+  const white = std("#EEF1F5", { roughness: .5 }), orange = std("#EA7A12"), dark = std("#3F3D56", { metalness: .3, roughness: .5 }), steel = std("#A9B0C2", { metalness: .5, roughness: .4 });
+  const lathe = (pts, mat, seg = 16) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg), mat);
+  group.add(lathe([[.2, .2], [.28, .26], [.3, .45], [.3, .85], [.28, 1.1], [.25, 1.3]], white));   // body
+  group.add(lathe([[.25, 1.3], [.21, 1.5], [.14, 1.7], [.06, 1.84], [0, 1.9]], orange));             // nose cone
+  group.add(mesh(new THREE.CylinderGeometry(.306, .306, .07, 16, 1, true), orange, 0, .52, 0));      // stripes
+  group.add(mesh(new THREE.CylinderGeometry(.306, .306, .025, 16, 1, true), dark, 0, .8, 0));
+  group.add(mesh(new THREE.CylinderGeometry(.258, .258, .03, 16, 1, true), dark, 0, 1.3, 0));
+  const glass = std("#8CCBEA", { emissive: "#8CCBEA", emissiveIntensity: .6, roughness: .2 });
+  group.add(mesh(new THREE.TorusGeometry(.1, .025, 6, 16), steel, 0, 1.02, .282), mesh(new THREE.CircleGeometry(.1, 16), glass, 0, 1.02, .288)); // portholes
+  group.add(mesh(new THREE.TorusGeometry(.055, .018, 6, 12), steel, 0, .66, .3), mesh(new THREE.CircleGeometry(.055, 12), glass, 0, .66, .306));
+  group.add(mesh(new THREE.CylinderGeometry(.008, .008, .2, 4), steel, 0, 1.98, 0));                // antenna
+  group.add(mesh(new THREE.SphereGeometry(.028, 8, 6), blinkMat("#FF5A4A", 4), 0, 2.09, 0));
+  // swept fins
+  const finGeo = new THREE.ExtrudeGeometry(new THREE.Shape([[0, .72], [0, .28], [.34, .06], [.36, .22], [.12, .6]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: .05, bevelEnabled: false });
+  finGeo.translate(0, 0, -.025);
   for (let k = 0; k < 3; k++) {
-    const a = (k / 3) * Math.PI * 2;
-    const fin = mesh(new THREE.BoxGeometry(.05, .42, .28), orange, Math.sin(a) * .33, .36, Math.cos(a) * .33);
-    fin.rotation.y = a;
-    group.add(fin);
+    const holder = group_(mesh(finGeo, orange, .22, 0, 0));
+    holder.rotation.y = (k / 3) * Math.PI * 2 + Math.PI / 2;
+    group.add(holder);
   }
-  group.add(mesh(new THREE.CylinderGeometry(.15, .21, .2, 12), dark, 0, .13, 0));
+  // landing legs between the fins: fold in flight, spread to land
+  const legs = [];
+  for (let k = 0; k < 3; k++) {
+    const pivot = group_(mesh(new THREE.CylinderGeometry(.022, .022, .56, 5), steel, 0, -.28, 0), mesh(new THREE.CylinderGeometry(.07, .08, .03, 8), dark, 0, -.56, 0));
+    pivot.position.set(.25, .5, 0);
+    pivot.rotation.z = .45;
+    const holder = group_(pivot);
+    holder.rotation.y = (k / 3) * Math.PI * 2 + Math.PI / 2 + Math.PI / 3;
+    group.add(holder);
+    legs.push(pivot);
+  }
+  // engine: nozzle bell, inner glow, flame cones, glow sprite and a light that washes the ground
+  group.add(lathe([[.12, .22], [.13, .16], [.17, .08], [.21, .01]], std("#3F3D56", { side: THREE.DoubleSide, metalness: .4, roughness: .4 }), 12));
+  const hot = new THREE.MeshBasicMaterial({ color: "#FF9A3C", transparent: true, opacity: 0, toneMapped: false });
+  group.add(flat_(mesh(new THREE.CircleGeometry(.19, 12), hot, 0, .03, 0)));
   const flame = new THREE.Group();
   const fire = (r, h, color) => { const m = mesh(new THREE.ConeGeometry(r, h, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.rotation.x = Math.PI; m.position.y = -h / 2; return m; };
-  flame.add(fire(.17, .9, "#FF7A1A"), fire(.1, .55, "#FFE08A"));
-  flame.position.y = .04;
-  flame.visible = false;
-  group.add(flame);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), color: "#FF8A2A", blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  halo.scale.setScalar(1.4);
+  halo.position.y = -.25;
+  flame.add(fire(.18, 1, "#FF7A1A"), fire(.11, .6, "#FFE08A"), halo);
+  flame.position.y = .02;
+  const light = new THREE.PointLight("#FF9A3C", 0, 9, 2);
+  light.position.y = -.4;
+  group.add(flame, light);
   group.scale.setScalar(.9);
-  return { group, flame };
-}
 
-// Exhaust particles. Additive blending, so fading a colour to black fades the particle out.
-function makeExhaust() {
-  const N = 260, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
+  const rocket = { group, legsOut: true, thrust: 0 };
+  rocket.update = (t, dt, on) => {
+    rocket.thrust += (on - rocket.thrust) * Math.min(1, dt * 6);
+    const th = rocket.thrust, flicker = .85 + Math.random() * .3;
+    flame.visible = th > .02;
+    flame.scale.set(th, th * flicker, th);
+    light.intensity = th * 18 * flicker;
+    hot.opacity = th;
+    for (const leg of legs) leg.rotation.z += ((rocket.legsOut ? .45 : .04) - leg.rotation.z) * Math.min(1, dt * 5);
+  };
+  return rocket;
+}
+const group_ = (...kids) => { const g = new THREE.Group(); g.add(...kids); return g; };
+const flat_ = (m) => { m.rotation.x = Math.PI / 2; return m; };
+
+// Particles (exhaust, smoke). Additive blending, so fading a colour to black fades the particle out.
+function makeParticles({ size, decay, color }) {
+  const N = 300, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const points = new THREE.Points(geo, new THREE.PointsMaterial({ size: .32, vertexColors: true, map: makeGlowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const points = new THREE.Points(geo, new THREE.PointsMaterial({ size, vertexColors: true, map: makeGlowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   points.frustumCulled = false;
   let next = 0;
   const spawn = (o, vx, vy, vz) => {
@@ -518,10 +712,9 @@ function makeExhaust() {
     update(dt) {
       for (let k = 0; k < N; k++) {
         if (life[k] <= 0) continue;
-        life[k] = Math.max(0, life[k] - dt * 1.6);
+        life[k] = Math.max(0, life[k] - dt * decay);
         for (let j = 0; j < 3; j++) { pos[k * 3 + j] += vel[k * 3 + j] * dt; vel[k * 3 + j] *= 1 - dt * 1.5; }
-        const l = life[k];
-        col.set([l, l * (.35 + .5 * l), .15 * l * l], k * 3); // yellow → orange → gone
+        col.set(color(life[k]), k * 3);
       }
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
