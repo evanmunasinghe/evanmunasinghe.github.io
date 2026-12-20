@@ -371,8 +371,20 @@ body::before {
 
 /* ---------- space mode: 3D planets (space.js); html.space is set in <head> ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.to-space { display: none; color: var(--cyan); font-weight: 600; margin-left: .5rem; }
-.can-space .to-space { display: inline; }
+/* "Classic view" / "Space view" toggle: only one label shows; hidden when space mode can't run */
+.view-toggle {
+  display: none; order: 2; margin-left: 1.5rem; padding: .45rem 1rem; border-radius: 999px; cursor: pointer;
+  border: 0; background: rgba(241, 230, 210, .06); box-shadow: inset 0 0 0 1.5px rgba(245, 182, 56, .55);
+  color: var(--cyan); font-size: .88rem; font-weight: 600; white-space: nowrap; transition: background .2s;
+}
+.view-toggle:hover { background: rgba(245, 182, 56, .14); }
+.view-toggle span { display: none; }
+html.space .view-toggle, html.can-space .view-toggle { display: inline-flex; }
+html.space .to-classic, html.can-space .to-space { display: inline; }
+@media (max-width: 480px) {
+  .logo { font-size: 1.15rem; }
+  .view-toggle { margin-left: .5rem; padding: .4rem .75rem; font-size: .8rem; }
+}
 
 html.space, html.space body { height: 100%; overflow: hidden; }
 html.space body::before, html.space footer { display: none; }
@@ -387,7 +399,8 @@ html.space:not(.ready) body::after {
 
 /* top bar: logo only, the dock is the navigation */
 html.space .nav { position: fixed; inset: 0 0 auto; background: none; border: 0; backdrop-filter: none; pointer-events: none; }
-html.space .nav .logo { pointer-events: auto; }
+html.space .nav .logo, html.space .view-toggle { pointer-events: auto; }
+html.space .view-toggle { background: color-mix(in srgb, var(--bg-2) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 html.space .nav nav, html.space .menu-btn { display: none; }
 
 /* the glass panel: <main>, showing only the section of the planet the rocket is on */
@@ -434,7 +447,7 @@ html.space .hero-btns { justify-content: flex-start; gap: .75rem; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .07), 0 16px 40px rgba(5, 4, 15, .45);
 }
 .dock ol { list-style: none; display: flex; gap: .15rem; overflow-x: auto; scrollbar-width: none; }
-.dock ol a, .dock-step, .dock-fast {
+.dock ol a, .dock-step {
   display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .85rem; border-radius: 999px; border: 0; background: none;
   color: var(--soft); font-size: .88rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .2s, color .2s;
 }
@@ -442,8 +455,6 @@ html.space .hero-btns { justify-content: flex-start; gap: .75rem; }
 .dock ol a:hover, .dock-step:hover { color: var(--text); background: rgba(241, 230, 210, .08); }
 .dock ol a[aria-current] { color: var(--bg); background: var(--text); }
 .dock-step { font-size: 1.3rem; line-height: 1; padding: .35rem .7rem; }
-.dock-fast { color: var(--cyan); box-shadow: inset 0 0 0 1.5px rgba(245, 182, 56, .5); margin-left: .25rem; }
-.dock-fast:hover { background: rgba(245, 182, 56, .12); }
 
 /* planet names floating under each planet */
 .planet-labels a {
@@ -463,6 +474,5 @@ html.space .wa-float { bottom: 96px; width: 48px; height: 48px; font-size: 1.4re
   .dock ol { flex: 1; }
   .dock ol a { padding: .5rem .7rem; }
   .dock-step { display: none; }
-  .dock-fast { padding: .5rem .75rem; }
   html.space .wa-float { display: none; } /* the Contact planet has WhatsApp */
 }

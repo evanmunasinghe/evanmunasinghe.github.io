@@ -35,7 +35,10 @@
   <script>
     // Space mode (3D planets) needs WebGL and no reduced-motion preference; ?text or #text forces the plain page.
     (function () {
-      var root = document.documentElement, forced = /[?&]text\b/.test(location.search) || location.hash === "#text";
+      // The "Classic view" / "Space view" toggle in the top bar remembers the choice in localStorage.
+      var root = document.documentElement, saved = null;
+      try { saved = localStorage.getItem("view"); } catch (e) {}
+      var forced = /[?&]text\b/.test(location.search) || location.hash === "#text" || saved === "classic";
       var gl = document.createElement("canvas").getContext("webgl2");
       var ok = !!gl && !matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (gl) gl.getExtension("WEBGL_lose_context") && gl.getExtension("WEBGL_lose_context").loseContext();
@@ -57,6 +60,7 @@
 
   <header class="nav">
     <a class="logo" href="#home"><span class="grad">Evan</span>&nbsp;Munasinghe<i></i></a>
+    <button class="view-toggle" type="button"><span class="to-classic">Classic view</span><span class="to-space">Space view</span></button>
     <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><svg class="fa" aria-hidden="true"><use href="assets/icons.svg#bars"/></svg></button>
     <nav id="nav-links" aria-label="Sections">
       <a href="#home">Home</a>
@@ -384,7 +388,7 @@
   </main>
 
   <footer>
-    <p>© <span id="year">2026</span> Evan Munasinghe. Built by me. <a class="to-space" href="./">Take the rocket instead</a></p>
+    <p>© <span id="year">2026</span> Evan Munasinghe. Built by me.</p>
   </footer>
   <a class="wa-float" href="https://wa.me/94714682032" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><svg class="fa" aria-hidden="true"><use href="assets/icons.svg#whatsapp"/></svg></a>
 </body>

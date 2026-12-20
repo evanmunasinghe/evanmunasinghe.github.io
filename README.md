@@ -7,7 +7,8 @@ Live at **https://evanmunasinghe.dev**
 ## What's inside
 
 - **Space mode** (`space.js`): each section is a low-poly planet, and a rocket flies between them. The section opens on a glass panel beside the planet. Navigate with the dock, the arrow keys, by clicking a planet, or with links like `/#projects`. The planets have their own landmarks: a cabin on About, crystals on Skills (hover a skill card to light one), a moon per job on Experience, a satellite per project on Projects, and a radio dish on Contact.
-- **Plain page**: the same HTML as one scrolling page. You get it with **Fast track** in the dock, `?text` in the URL, *reduce motion* turned on, no WebGL, or if Three.js fails to load. Search engines and llms.txt read this version.
+- **The face** (`buildFace` in `space.js`): a huge, faint face made of glow and star dust watches from deep space behind the planets. It's a generic mask drawn in code (`faceMask`), not an image file. Its eyes open and follow the rocket during flights, open every 32 seconds for a while on their own, and follow your cursor if you hover over the face.
+- **Plain page**: the same HTML as one scrolling page. Switch with the **Classic view / Space view** button in the top bar (the choice is remembered), or use `?text` in the URL. You also get it with *reduce motion* turned on, no WebGL, or if Three.js fails to load. Search engines and llms.txt read this version.
 - **Hero** with a typing role line, photo, and social links
 - **Why work with me**: three short value cards
 - **Tech expertise**: skills grouped by area, each with its logo

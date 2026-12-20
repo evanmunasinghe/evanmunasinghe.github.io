@@ -120,12 +120,10 @@ function init() {
     <button type="button" class="dock-step" data-step="-1" aria-label="Previous planet">&lsaquo;</button>
     <ol>${planets.map((p) => `<li><a href="#${p.id}" style="--c:${p.glow}"><i></i><span>${p.name}</span></a></li>`).join("")}</ol>
     <button type="button" class="dock-step" data-step="1" aria-label="Next planet">&rsaquo;</button>
-    <a class="dock-fast" href="?text" title="Skip the ride: the whole portfolio on one scrolling page">Fast track</a>
     <p class="sr-only" aria-live="polite"></p>`;
   document.querySelector(".nav").after(dock); // before <main> in tab order
   const dockLinks = [...dock.querySelectorAll("ol a")];
   const status = dock.querySelector("[aria-live]");
-  const fast = dock.querySelector(".dock-fast");
   dock.querySelectorAll(".dock-step").forEach((b) => b.addEventListener("click", () => step(+b.dataset.step)));
 
   const labelBox = document.createElement("div");
@@ -143,13 +141,12 @@ function init() {
 
   // ---------- navigation ----------
   let cur = Math.max(0, idOf(location.hash));
-  let flight = null, pending = null;
+  let flight = null, pending = null, landedAt = -99;
   const markDock = (i) => dockLinks.forEach((a, k) => (k === i ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
 
   function showSection(i) {
     planets.forEach((p) => p.el.classList.toggle("current", p.i === i));
     markDock(i);
-    fast.href = `?text#${planets[i].id}`;
     main.scrollTop = 0;
   }
 
@@ -171,6 +168,7 @@ function init() {
   }
 
   function land() {
+    landedAt = clock.elapsedTime;
     cur = flight.to;
     flight = null;
     showSection(cur);
@@ -206,7 +204,12 @@ function init() {
   });
   addEventListener("pointermove", (e) => {
     mouse.set(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1);
-    if (e.target === renderer.domElement) renderer.domElement.style.cursor = pick(e) !== undefined ? "pointer" : "";
+    overFace = false;
+    if (e.target !== renderer.domElement) return;
+    const onPlanet = pick(e) !== undefined; // also aims the ray
+    renderer.domElement.style.cursor = onPlanet ? "pointer" : "";
+    const hit = !onPlanet && ray.intersectObject(face.hit, false)[0];
+    if (hit) { overFace = true; faceGaze.copy(hit.point); }
   });
 
   // ---------- layout: keep the planet in the space the panel leaves free ----------
@@ -223,10 +226,22 @@ function init() {
     oy = H / 2 - (free.y + free.h / 2);
     const size = Math.min(.44 * H, .6 * free.w, .62 * free.h); // planet diameter in px
     distK = H / (size * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    // Phones show a narrow strip of sky above the planet: a smaller face, lower down, keeps both eyes on screen.
+    faceDx = sheet ? -62 : 3;
+    face.group.position.y = mid.y + (sheet ? -150 : -95);
+    face.group.scale.setScalar(sheet ? .62 : 1);
   }
   addEventListener("resize", layout);
 
   const VIEW = V(.12, .36, 1).normalize();
+
+  // The face in the dark: far behind the planets, a little above the line of sight, turned towards them.
+  const face = buildFace(glowTex, innerWidth < 760 ? 2500 : 5000);
+  face.group.position.copy(mid).add(V(-65, -95, -560));
+  face.group.lookAt(mid.clone().addScaledVector(VIEW, 25));
+  scene.add(face.group);
+  let overFace = false, hoverT = 0, faceDx = 3;
+  const faceGaze = V();
   const framing = (p) => ({ pos: p.center.clone().addScaledVector(VIEW, p.r * distK).add(V(0, p.r * .15, 0)), look: p.center.clone().add(V(0, p.r * .15, 0)) });
 
   // ---------- start ----------
@@ -236,6 +251,7 @@ function init() {
   const start = framing(planets[cur]);
   camera.position.copy(start.pos);
   const look = start.look.clone();
+  face.group.position.x = look.x + faceDx;
 
   const clock = new THREE.Clock();
   const goalPos = V(), goalLook = V(), tan = V(), q = new THREE.Quaternion(), upright = new THREE.Quaternion();
@@ -280,6 +296,12 @@ function init() {
     camera.lookAt(look);
     camera.setViewOffset(W, H, ox * center, oy * center, W, H);
     rocket.update(t, dt, flight ? 1 : 0);
+    // The face opens its eyes during flights, just after landing, when you hover it, and every
+    // 32 s for a while on its own; it watches the rocket, or you.
+    hoverT = overFace ? hoverT + dt : 0;
+    const watching = hoverT > .6;
+    face.group.position.x += (look.x + faceDx - face.group.position.x) * Math.min(1, dt * .6); // drifts to stay behind you
+    face.update(t, dt, !!flight || t - landedAt < 2.5 || watching || t % 32 > 25, watching ? faceGaze : rocket.group.position);
     for (const b of BLINK) b.m.emissiveIntensity = Math.sin(t * b.speed + b.phase) > .55 ? 4 : .15;
     exhaust.update(dt);
     smoke.update(dt);
@@ -748,6 +770,117 @@ function makeStars(center) {
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   return new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.6, vertexColors: true, sizeAttenuation: true, depthWrite: false, toneMapped: false }));
+}
+
+// ---------- the face ----------
+// A generic sculpted mask drawn with soft shapes on a hidden canvas: brightness = how much dust.
+function faceMask() {
+  const W = 256, H = 320, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, W, H);
+  const blob = (x, y, rx, ry, a, rot = 0, dark = false) => {
+    g.save();
+    g.translate(x, y); g.rotate(rot); g.scale(rx, ry);
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1), col = dark ? "0,0,0" : "255,255,255";
+    grad.addColorStop(0, `rgba(${col},${a})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
+    g.globalCompositeOperation = dark ? "source-over" : "lighter";
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
+    g.restore();
+  };
+  const pair = (x, ...rest) => { blob(x, ...rest); blob(W - x, rest[0], rest[1], rest[2], rest[3], -(rest[4] || 0), rest[5]); };
+  blob(128, 165, 105, 140, .5);                 // head
+  blob(128, 90, 75, 40, .3);                    // forehead
+  pair(88, 128, 38, 13, .45, -.12);             // brows
+  pair(28, 150, 22, 55, .6, 0, true);           // temples fall away
+  pair(90, 150, 30, 19, .85, 0, true);          // eye sockets
+  blob(128, 180, 11, 40, .35);                  // bridge of the nose
+  blob(128, 218, 22, 13, .55);                  // tip of the nose
+  pair(116, 224, 6, 4, .7, 0, true);            // nostrils
+  pair(80, 198, 32, 24, .3);                    // cheekbones
+  pair(92, 235, 16, 26, .35, 0, true);          // hollow cheeks
+  blob(128, 237, 24, 6, .5, 0, true);           // shadow under the nose
+  blob(128, 252, 30, 8, .45);                   // lips
+  blob(128, 267, 26, 10, .5);
+  blob(128, 259, 30, 2.5, .8, 0, true);
+  blob(128, 300, 32, 18, .35);                  // chin
+  g.globalCompositeOperation = "lighter";       // closed eyelids
+  g.strokeStyle = "rgba(255,255,255,.55)";
+  g.lineWidth = 2.5;
+  for (const x of [90, 166]) { g.beginPath(); g.ellipse(x, 146, 18, 7, 0, .15 * Math.PI, .85 * Math.PI); g.stroke(); }
+  return { W, H, canvas: c, data: g.getImageData(0, 0, W, H).data };
+}
+
+function buildFace(glowTex, N) {
+  const { W, H, canvas, data } = faceMask();
+  const size = 380, k = size / W, depth = 30, rand = mulberry32(11);
+  const lum = (x, y) => data[(y * W + x) * 4] / 255;
+  const pos = [], col = [], c = new THREE.Color(), purple = new THREE.Color("#7A6AD8"), teal = new THREE.Color("#5FB8C8");
+  for (let tries = 0; pos.length < N * 3 && tries < N * 40; tries++) {
+    const x = Math.floor(rand() * W), y = Math.floor(rand() * H), l = lum(x, y);
+    if (rand() > l ** 2.2) continue; // sparkle where the features are brightest
+    pos.push((x - W / 2 + rand() - .5) * k, -(y - 165 + rand() - .5) * k, l * depth + (rand() - .5) * 4);
+    c.lerpColors(purple, teal, Math.min(1, Math.max(0, y / H + (rand() - .5) * .5))).multiplyScalar(.3 + .9 * l);
+    col.push(c.r, c.g, c.b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const dust = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.6, map: glowTex, vertexColors: true, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  // The face itself: the mask as a glowing texture, purple at the brow fading to teal at the chin.
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const planeGeo = new THREE.PlaneGeometry(size, size * H / W);
+  const tint = [], top = new THREE.Color("#8C7CF0"), bottom = new THREE.Color("#4FA8C0");
+  for (let k = 0; k < planeGeo.attributes.position.count; k++) (planeGeo.attributes.position.getY(k) > 0 ? top : bottom).toArray(tint, k * 3);
+  planeGeo.setAttribute("color", new THREE.Float32BufferAttribute(tint, 3));
+  const glowFace = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  glowFace.position.y = -(H / 2 - 165) * k;
+  const group = new THREE.Group();
+  group.add(glowFace, dust);
+
+  const sprite = (color) => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const eyes = [90, 166].map((x) => {
+    const base = V((x - W / 2) * k, -(146 - 165) * k, 12);
+    const halo = sprite("#FF8A2A"), core = sprite("#FFE0A0");
+    halo.position.copy(base);
+    group.add(halo, core);
+    return { base, halo, core };
+  });
+
+  // An invisible oval over the face, for hover.
+  const hit = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.scale.set(size * .42, size * .55, 1);
+  hit.position.set(0, -10, depth);
+  group.add(hit);
+
+  let open = 0, blinkAt = 5, blinkEnd = 0;
+  const local = V();
+  return {
+    group, hit,
+    update(t, dt, wantOpen, target) {
+      open += ((wantOpen ? 1 : 0) - open) * Math.min(1, dt * 1.2); // about 2 s to open or close
+      if (t > blinkAt) { blinkEnd = t + .16; blinkAt = t + 4 + Math.random() * 6; }
+      const o = open * (t < blinkEnd ? .08 : 1);
+      group.worldToLocal(local.copy(target));
+      for (const e of eyes) {
+        const dz = Math.max(Math.abs(local.z - e.base.z), 60), clamp = (v) => Math.max(-5, Math.min(5, v));
+        e.core.position.set(e.base.x + clamp(((local.x - e.base.x) / dz) * 20), e.base.y + clamp(((local.y - e.base.y) / dz) * 20), e.base.z + 1);
+        e.core.material.opacity = o;
+        e.core.scale.set(11, 11 * Math.max(.12, o), 1); // the lid closes top and bottom
+        e.halo.material.opacity = .45 * o;
+        e.halo.scale.setScalar(30 + 25 * o);
+      }
+      dust.material.opacity = .7 + .25 * open;
+      glowFace.material.opacity = (.3 + .12 * open) * (1 + .08 * Math.sin(t * .5));
+      dust.material.size = 2.6 * (1 + .05 * Math.sin(t * .5)); // slow breathing
+      dust.scale.z = 1 + .15 * Math.sin(t * .5);
+      dust.rotation.z = Math.sin(t * .03) * .02;
+    },
+  };
 }
 
 // Start last, once every const above exists.
